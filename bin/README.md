@@ -66,7 +66,7 @@
     - Any code that can access the field can directly assign a value.
     - In production code, an enum is generally preferable to status strings, and null should also be handled deliberately.
 
-## 4.1 Key points to write in your notes
+### 4.1 Key points to write in your notes
     - Encapsulation bundles data and behavior inside a class.
     - It restricts direct access to an object's internal state.
     - private is commonly used to protect instance fields.
@@ -78,14 +78,12 @@
 ## 5. Java access modifiers
     - Access modifiers control where classes, fields, constructors and methods can be accessed.
 
-|-----------------------|------------|--------------|---------------------------|---------------|
 | Modifier              | Same Class | Same Package | Subclass Outside Package | Other Packages |
 |-----------------------|------------|--------------|---------------------------|---------------|
 | `private`             | Yes        | No           | No*                      | No             |
 |  Default              | Yes        | Yes          | No**                     | No             |
 | `protected`           | Yes        | Yes          | Yes**                    | No**           |
 | `public`              | Yes        | Yes          | Yes                      | Yes            |
-|-----------------------|------------|--------------|--------------------------|----------------|
 
     - private: accessible only within the declaring class.
     - Default: when no modifier is specified, accessible within the same package.
@@ -95,7 +93,7 @@
         - Private members are not directly accessible from subclasses.
         - Protected access from a subclass in another package has additional restrictions. (package-private access does not extend across packages.)
 
-## 5.1 Applying encapsulation to actual Backend Usecase :
+### 5.1 Applying encapsulation to actual Backend Usecase :
     - For the e-commerce backend, encapsulation will help protect business state such as :
     - Product price and inventory quantity
     - Cart items and quantities
@@ -105,12 +103,12 @@
         - For example, inventory should not be reduced by arbitrary external assignments. A method such as reduceStock(int quantity) can validate the quantity and available stock before changing the value.
         - This becomes especially important when you later add service layers, REST APIs and database persistence.
 
-## Note :
+### Note :
     - Avoid repeated string comparisons : As we advance in Java, consider using an enum for fixed status values.
     - An enum (enumeration) in Java is a special type used to represent a fixed set of predefined constants.
     - Using String allows any value, including "INVALID", "COMPLETED" or "ABC". An enum restricts the values to the constants you define.
 
-## 5.2 Why do we need enums?
+### 5.2 Why do we need enums?
     - To avoid certain limitations:
         @ Typographical errors: "SUBMITED" and "SUBMITTED" are different strings.
         @ Runtime validation: You have to manually check whether each value is valid.
@@ -129,10 +127,9 @@
     - Enums can have fields, constructors and methods. An enum is more than a collection of named constants. It is a special Java class, so it can also contain fields, constructors and methods. For example, we may want each application status to have a user-friendly description.
     - An enum is a type-safe way to model a fixed set of possible values. It can also encapsulate data and behavior related to those values.
 
-## 5.3 String vs enum :
+### 5.3 String vs enum :
     - In backend development, enums are commonly used for order statuses, payment states, user roles, notification types and other fields with a fixed set of options.
 
-|--------------------------|------------------------|-------------------------|
 | Feature                  | String                  | enum                   |
 |--------------------------|------------------------|-------------------------|
 | Allowed values           | Any text               | Predefined constants    |
@@ -141,9 +138,8 @@
 | Comparison               | Usually `.equals()`    | `==`                    |
 | Fields and methods       | Not specific to values | Supported               |
 | Ideal use                | Free-form text         | Fixed set of options    |
-|--------------------------|------------------------|-------------------------|
 
-## 5.4 Important considerations for backend development :
+### 5.4 Important considerations for backend development :
     - Enums and APIs: JSON APIs commonly exchange enum values as strings, such as "INTERVIEW". Frameworks like Spring Boot with Jackson can serialize and deserialize enums, but invalid values need appropriate error handling.
     - Enums and databases: JPA can persist enums as strings using @Enumerated(EnumType.STRING). This is generally preferable to ordinal storage, because reordering enum constants can otherwise change their numeric values.
     - Avoid relying on ordinal(): ordinal() returns the enum constant's position, starting at zero. It is not a stable identifier if constants are reordered or added.
