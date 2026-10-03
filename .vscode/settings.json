@@ -1,0 +1,7 @@
+{
+    "java.project.sourcePaths": [
+        "Core JAVA",
+        "Java OOPS"
+    ],
+    "java.project.outputPath": "bin"
+  }
