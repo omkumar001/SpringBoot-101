@@ -1,5 +1,5 @@
 // Class
-class SDEApplication {
+class SDE3Application {
     // Instance variables
     String company; 
     String role;
@@ -13,14 +13,14 @@ class SDEApplication {
 
 public class Application {
     public static void main(String[] args){
-        SDEApplication application1 = new SDEApplication(); // new JobApplication() creates the object && application1 is a reference variable that refers to that object.
+        SDE3Application application1 = new SDE3Application(); // new JobApplication() creates the object && application1 is a reference variable that refers to that object.
         System.out.println("Application1" + "\nCompany: " + application1.company + "\nRole: " + application1.role+ "\nStatus: " + application1.status);
         application1.apply();
         application1.company = "Google";
         application1.role = "SDE-2";
         application1.status = "DRAFT";
         System.out.println();
-        SDEApplication application2 = new SDEApplication();
+        SDE3Application application2 = new SDE3Application();
         System.out.println("Application1" + "\nCompany: " + application1.company + "\nRole: " + application1.role+ "\nStatus: " + application1.status);
         application1.apply();
         System.out.println();
@@ -28,7 +28,7 @@ public class Application {
         application2.apply();
         // Two references can point to the same object
         System.out.println("\nAssigning Application 3 to the Application 1 :");
-        SDEApplication application3 = application1;
+        SDE3Application application3 = application1;
         application3.company = "Microsoft";
         System.out.println("Application 1 (Company) : " + application1.company);
 

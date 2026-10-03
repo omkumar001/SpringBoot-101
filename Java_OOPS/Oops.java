@@ -1,4 +1,4 @@
-class JobApplication{
+class JobApplication1{
     String company;
     String role;
     String status;
@@ -6,11 +6,11 @@ class JobApplication{
 
 public class Oops {
     public static void main(String[] args){
-        JobApplication application1 = new JobApplication();
+        JobApplication1 application1 = new JobApplication1();
         application1.company = "Google";
         application1.role = "SDE-2";
         application1.status = "INTERVIEW";
-        JobApplication application2 = new JobApplication();
+        JobApplication1 application2 = new JobApplication1();
         application2.company = "Amazon";
         application2.role = "SDE-2";
         application2.status = "APPLIED";
