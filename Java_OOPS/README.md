@@ -1,58 +1,48 @@
 ## Java
 
-Your Java Code
-     │
-     │  Main.java
-     ▼
-Java Compiler
-     │
-     │  compile
-     ▼
-Bytecode
-     │
-     │  Main.class
-     ▼
-JVM
-     │
-     │  executes
-     ▼
-Your Computer
+Your Java Code  
+     │  
+     ├── Main.java  
+     ▼  
+Java Compiler  
+     │  
+     ├── Compiles  
+     ▼  
+Bytecode  
+     │  
+     ├── Main.class  
+     ▼  
+    JVM  
+     │  
+     ├── Executes  
+     ▼  
+Your Computer  
 
-## -----------------------------------
+---------------------------------------------------
 
-JDK
- └── JRE
-      └── JVM
+## JDK and JRE
 
-## -----------------------------------
-JDK
-│
-├── Java Compiler
-│      └── javac
-│
-├── JVM
-│
-├── Java standard libraries
-│
-└── Development tools
+JDK  
+ ├── JRE  
+ │    └── JVM  
+ ├── Java Compiler  
+ │    └── javac  
+ ├── Java Standard Libraries  
+ └── Development Tools  
 
+---------------------------------------------------
 
-## -----------------------------------
-VS Code
-   │
-   ├── Java
-   │    ├── OOP
-   │    ├── Collections
-   │    ├── Generics
-   │    ├── Streams
-   │    └── etc.
-   │
-   ├── Spring Boot
-   │
-   ├── PostgreSQL
-   │
-   ├── REST APIs
-   │
-   ├── Docker
-   │
-   └── Angular
+## VS Code
+
+VS Code  
+   ├── Java  
+   │    ├── OOP  
+   │    ├── Collections  
+   │    ├── Generics  
+   │    ├── Streams  
+   │    └── etc.  
+   ├── Spring Boot  
+   ├── PostgreSQL  
+   ├── REST APIs  
+   ├── Docker  
+   └── Angular  
