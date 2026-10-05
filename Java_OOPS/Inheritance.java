@@ -1,10 +1,10 @@
-class JobApplication{
+class JobApplication1{
     String company;
     String role;
     String status;
 }
 
-class FullTimeApplication extends JobApplication{
+class FullTimeApplication extends JobApplication1{
     int expectedSalary;
 }
 

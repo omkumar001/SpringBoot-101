@@ -144,3 +144,107 @@
     - Enums and databases: JPA can persist enums as strings using @Enumerated(EnumType.STRING). This is generally preferable to ordinal storage, because reordering enum constants can otherwise change their numeric values.
     - Avoid relying on ordinal(): ordinal() returns the enum constant's position, starting at zero. It is not a stable identifier if constants are reordered or added.
     - Use enums for closed sets: If values are expected to be created dynamically, such as company names or job titles, use strings or a separate entity rather than an enum.
+------------------------------------------------------------------------------------------------------
+# Topic 06 — Inheritance
+------------------------------------------------------------------------------------------------------
+
+## 6.1 What is Inheritance ?
+    - Inheritance is one of the four pillars of Object-Oriented Programming (OOP). It allows a class to acquire and extend the accessible fields and methods of another class, enabling code reuse and representing is-a relationships.
+
+## 6.2 Why do we need inheritance ?
+    - Imagine we are building a job application management system. We have two types of applications :
+        a. SDEApplication — for software engineering roles.
+        b. DataScienceApplication — for data science roles.
+    - Both may have common properties and behaviors : Company, Role, Application status, View application details, Change application status.
+    - Without inheritance, we may end up duplicating these common fields and methods in both classes.
+    - With inheritance, we can extract the shared functionality into a parent class and let the specialized classes extend it.
+    - Core purpose of inheritance : Reuse common behavior while allowing specialized classes to add or customize their own behavior. Shared behavior is maintained in one parent class and inherited by the child classes.
+
+## 6.3 extends — Creating an inheritance relationship
+    - In Java, the extends keyword is used to inherit from a class.
+    - Example :
+        @ Application is the parent class, also called the superclass or base class. 
+        @ SDEApplication is the child class, also called the subclass or derived class.
+        @ extends establishes the inheritance relationship.
+        @ SDEApplication inherits accessible members of Application and can define additional fields and methods.
+
+## 6.3 What gets inherited and what does not?
+    - A child class inherits accessible members from its parent, subject to Java's access rules.
+
+| Parent Member            | Accessible in Child Class?            |
+|--------------------------|---------------------------------------|
+|`public` fields/methods   | Yes                                   |
+|`protected`fields/methods | Yes                                   |
+| Package-private members  | Yes, if in the same package           |
+|`private` fields/methods  | Not directly accessible               |
+| Constructors             | Not inherited                         |
+
+    - private fields are still part of the parent object's state, but a child class cannot directly access them.
+
+## 6.4 Method overriding :
+    - Method overriding occurs when a subclass provides its own implementation of an inherited instance method, using the same method signature and a compatible return type.
+    - It allows a child class to specialize behavior defined by its parent.
+    - Why use @Override? : @Override is an annotation that tells the compiler you intend to override a superclass method.
+    - Overriding vs overloading :
+    
+| Feature                                   | Method Overriding                          | Method Overloading                        |
+|-------------------------------------------|--------------------------------------------|-------------------------------------------|
+| Requires inheritance                      | Yes                                        | No (can happen within one class)          |
+| Same method signature                     | Yes                                        | No (same func. name, diff. param. list)   |
+| Purpose                                   | Provides specialized behavior              | Provides multiple ways to call a method   |
+| Resolution                                | Runtime polymorphism for instance methods  | Resolved at compile time                  |
+
+    - Static methods are not overridden in the same way as instance methods; they are hidden when a subclass declares a static method with the same signature.
+
+## 6.5 super — Accessing the parent class : 
+    - The super keyword refers to the immediate parent-class portion of the current object.
+    - It is commonly used in two ways : 
+        A. Calling the parent method : super.displayDetails() explicitly invokes the parent implementation, allowing the child to extend rather than completely replace the parent's behavior.
+        B. Accessing a parent field : super.role accesses the field declared in the parent class. Fields are hidden, not overridden. In general, prefer private fields with getters rather than field hiding.
+
+## 6.6 Constructor chaining in inheritance : 
+    - Constructor chaining is the process of invoking one constructor from another during object creation.
+    - When you create a child-class object, the parent-class constructor executes before the child-class constructor body.
+        A. Implicit parent constructor call
+        B. Explicit super() with arguments : Consider a parent class that has only a parameterized constructor. When no explicit constructor call is present, Java implicitly inserts super() as the first statement of a child constructor, provided the parent has an accessible no-argument constructor. If the parent class has no no-argument constructor, the child must explicitly invoke an appropriate parent constructor. Otherwise, compilation fails.
+    - Important rules:
+        @ super(...) must be the first statement in a constructor.
+        @ You cannot use both this(...) and super(...) as explicit constructor calls in the same constructor.
+        @ this(...) calls another constructor in the same class.
+        @ super(...) calls a constructor in the immediate parent class.
+        @ Constructors are not inherited or overridden. (**)
+
+## 6.7 Inheritance and code reuse :
+    - Inheritance is useful when classes share a genuine (is-a **) relationship.
+    - For example : Reusing common application functionality.
+        @ SDEApplication is an Application.
+        @ DataScienceApplication is an Application.
+        @ The parent class can contain common state and behavior, while each child class adds specialized behavior.
+
+## 6.8 Important pointer ** :
+    - However, inheritance should not be used just to avoid writing duplicate code. If one class has a relationship with another, composition may be more appropriate. For example, an Application has a Company, but it is not a Company.
+    - Java supports single inheritance for classes: a class can directly extend only one class. It can, however, implement multiple interfaces.
+    - Revision notes :
+
+| Concept                | Key Point                                            |
+|------------------------|------------------------------------------------------|
+| `extends`              | Creates a subclass relationship                      |
+| Parent / superclass    | Class being extended                                 |
+| Child / subclass       | Class extending another class                        |
+| Overriding             | Subclass redefines an inherited instance method      |
+| `@Override`            | Lets the compiler verify overriding intent           |
+| `super.method()`       | Calls the parent method implementation               |
+| `super.field`          | Accesses a parent field hidden by a child field      |
+| `super(...)`           | Invokes the parent constructor                       |
+| Constructor chaining   | Parent construction occurs before child construction |
+| Code reuse             | Shared implementation is placed in a suitable parent |
+| Single inheritance     | A class extends at most one class                    |
+
+## 6.9 Things to lock in before moving on ** :
+    1. Constructors are NOT inherited : super(...) invokes the parent constructor.
+    2. @Override tells the compiler : "Verify that I'm actually overriding a superclass method."
+    3. super.displayDetails() means : "Run the parent's implementation of this method."
+
+------------------------------------------------------------------------------------------------------
+# Topic 07 — Polymorphism
+------------------------------------------------------------------------------------------------------
