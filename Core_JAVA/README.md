@@ -248,3 +248,258 @@
 ------------------------------------------------------------------------------------------------------
 # Topic 07 — Polymorphism
 ------------------------------------------------------------------------------------------------------
+    - This is an important topic for Java + Spring Boot + LLD interviews, because we'll constantly encounter parent interfaces/types pointing to concrete implementations.
+
+##  7.1 What is Polymorphism ?
+    - Polymorphism : one interface/reference, multiple possible forms/behaviors.
+    - Runtime polymorphism through method overriding. (*******)
+    - Runtime polymorphism : Java determines the overridden instance method based on the actual object at runtime, not merely the reference type.
+
+##  7.2 Reference Type vs Object Type :
+    - Reference type : Determines what members can I access through this reference?
+    - Actual object type : This determines which overridden implementation actually executes ?
+
+##  7.3 The classic example : 
+    - Suppose we have three application types:
+
+        class ParentApplication {
+
+            public void displayDetails() {
+                System.out.println("Generic application");
+            }
+        }
+
+        class SWEApplication extends ParentApplication {
+
+            @Override
+            public void displayDetails() {
+                System.out.println("Software Engineer application");
+            }
+        }
+
+        class DataScienceApplication extends ParentApplication {
+
+            @Override
+            public void displayDetails() {
+                System.out.println("Data Science application");
+            }
+        }
+
+        ParentApplication app1 = new SWEApplication();
+        ParentApplication app2 = new DataScienceApplication();
+
+        app1.displayDetails();
+        app2.displayDetails();
+
+        Output:
+        Software Engineer application
+        Data Science application
+
+    - Same reference type : ParentApplication
+    - Same method call : displayDetails()
+    - Different behavior. That's polymorphism.
+    
+##  7.4 Why is this useful ?
+    - It becomes difficult to maintain as the number of types grows doing if-else checks. 
+    - With polymorphism : Each class owns its own behavior.
+    - This becomes particularly important when we later study :
+        * Interfaces
+        * Strategy Pattern
+        * Factory Pattern
+        * Dependency Injection
+        * Spring Beans
+        * SOLID
+        * LLD
+
+##  7.5 Runtime Method Dispatch :
+    - Dynamic Method Dispatch : Java doesn't simply say: "app is ParentApplication, therefore execute ParentApplication's method."
+    - Instead, for an overridden instance method, it determines the implementation based on the actual object. This happens at runtime.
+    - Reference : ParentApplication
+                    │
+                    ▼
+                Object : SWEApplication
+                    │
+                    ▼
+                displayDetails()
+                    │
+                    ▼
+                SWEApplication.displayDetails()
+
+##  7.6 What can the reference access ?
+    - This is where beginners often get confused.
+    - Example :
+                class ParentApplication {
+                    public void parentMethod() {
+                        System.out.println("Parent");
+                    }
+                }
+
+                class SWEApplication extends ParentApplication {
+                    public void childMethod() {
+                        System.out.println("Child");
+                    }
+                }
+                ParentApplication app = new SWEApplication();
+
+    - Can we do : app.parentMethod();
+    - Yes, because parentMethod() exists in the reference type.
+    - Can we do : app.childMethod();
+    - No, even though the actual object is SWEApplication.
+    - Because the reference type controls what the compiler allows you to access. (*****)
+    - So:
+            Reference type
+                ↓
+            Compile-time accessible methods
+    - While:
+
+            Actual object type
+                ↓
+            Runtime overridden implementation
+
+##  7.7 Upcasting :
+    - This : SWEApplication app = new SWEApplication(); ParentApplication parent = app; is called upcasting.
+    - We are treating a child object as its parent type.
+    - It is also commonly written directly : ParentApplication parent = new SWEApplication(); 
+    - This is safe because : SWEApplication IS-A ParentApplication which comes from inheritance.
+
+##  7.8 Downcasting : 
+    - The reverse is : ParentApplication parent = new SWEApplication(); SWEApplication app = (SWEApplication) parent;
+    - This is downcasting. We're telling Java : "I know this ParentApplication reference is actually pointing to a SWEApplication."
+    - If you're wrong : ParentApplication parent = new ParentApplication(); SWEApplication app = (SWEApplication) parent; 
+    - We get : ClassCastException at runtime. So don't randomly cast parent references.
+
+##  7.9 instanceof : 
+    - Java provides instanceof to safely check the object's type.
+    - Example :
+                if (parent instanceof SWEApplication) {
+                    SWEApplication app = (SWEApplication) parent;
+                }
+
+##  7.10 Polymorphism + Collections : 
+    - This is where polymorphism becomes much more practical.
+    - Example : 
+                List<ParentApplication> applications = new ArrayList<>();
+                applications.add(new SWEApplication());
+                applications.add(new DataScienceApplication());
+                applications.add(new ParentApplication());
+                for (ParentApplication app : applications) {
+                    app.displayDetails();
+                }
+    - Each object provides its own implementation.
+    - List<ParentApplication>
+        │
+        ├── SWEApplication
+        │      ↓
+        │   SWE behavior
+        │
+        ├── DataScienceApplication
+        │      ↓
+        │   Data Science behavior
+        │
+        └── ParentApplication
+               ↓
+            Parent behavior
+
+    - This is one of the major reasons polymorphism is powerful in object-oriented design.
+
+##  7.11 Overloading vs Overriding : 
+    - You need to keep these completely separate.
+    a. Method Overloading : Same method name, different parameters.
+    - Example : 
+                void apply(String company) {
+                }
+                void apply(String company, String role) {
+                }
+
+    - This is : Compile-time polymorphism. Also called static polymorphism.
+
+    b. Method Overriding : Child provides a new implementation of a parent method.
+    - Example : 
+                class ParentApplication {
+                    void displayDetails() {
+                    }
+                }
+
+                class SWEApplication extends ParentApplication {
+                    @Override
+                    void displayDetails() {
+                    }
+                }
+    - This is : Runtime polymorphism / Dynamic polymorphism.
+    - Overloading → Compile time & Overriding → Runtime
+
+##  7.12 What about fields ? 
+    - Methods participate in runtime overriding. Fields do not behave polymorphically in the same way.
+    - Example : 
+                class Parent {
+                    String type = "Parent";
+                }
+
+                class Child extends Parent {
+                    String type = "Child";
+                }
+
+                Parent obj = new Child();
+                System.out.println(obj.type);
+
+    - Fields are resolved based on the reference type, not dynamically dispatched like overridden instance methods.
+    - So remember : 
+                    Overridden methods → runtime dispatch
+                    Fields             → reference-type based
+
+    - Don't rely on field hiding in real design, prefer encapsulated methods.
+
+##  7.13 Static methods and polymorphism : 
+    - Another interview trap. Static methods are not overridden. They are hidden.
+    - Example : 
+                class Parent {
+                    static void show() {
+                        System.out.println("Parent");
+                    }
+                }
+
+                class Child extends Parent {
+                    static void show() {
+                        System.out.println("Child");
+                    }
+                }
+
+                Parent obj = new Child();
+                obj.show();
+    
+    - Prints : Parent because static method resolution is based on the reference type.
+    - Instance method + overriding → runtime polymorphism
+    - Static method → method hiding
+
+##  📝 Revision Notes
+    - Polymorphism : One interface/reference can represent multiple object types and produce different behavior.
+    - Runtime polymorphism is achieved through : Inheritance + Method overriding + Parent reference → Child object
+    - Key Distinction :
+
+                        | Concept                        | Determined by                          |
+                        |--------------------------------|----------------------------------------|
+                        | Accessible methods             | Reference type                         |
+                        | Overridden instance method     | Actual object type                     |
+                        | Fields                         | Reference type                         |
+                        | Static methods                 | Reference type                         |
+                        | Constructor                    | Object creation / constructor chaining |
+    
+    - Upcasting : Parent p = new Child(); Safe and implicit.
+    - Downcasting : Child c = (Child) p; Explicit and potentially unsafe.
+    - instanceof : Used to verify an object's type before downcasting.
+    - Overloading vs Overriding : Overloading → compile-time polymorphism & Overriding  → runtime polymorphism
+    - Upcasting means treating a child object as its parent type. It is safe because every SWEApplication is an Application.
+    - Remember : 
+                    Inheritance
+                        ↓
+                    makes overriding possible
+                        ↓
+                    Overriding
+                        ↓
+                    enables runtime polymorphism
+
+##  Things to remember before we move on : 
+        - Upcasting is safe because of the IS-A relationship, not simply because it is implicit.
+        - @Override verifies that you're actually overriding a superclass method.
+        - Constructors are never inherited.
+        - List<T> is generally preferable to ArrayList<T> when declaring the variable.
