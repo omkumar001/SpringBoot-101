@@ -499,7 +499,102 @@
                     enables runtime polymorphism
 
 ##  Things to remember before we move on : 
-        - Upcasting is safe because of the IS-A relationship, not simply because it is implicit.
-        - @Override verifies that you're actually overriding a superclass method.
-        - Constructors are never inherited.
-        - List<T> is generally preferable to ArrayList<T> when declaring the variable.
+    - Upcasting is safe because of the IS-A relationship, not simply because it is implicit.
+    - @Override verifies that you're actually overriding a superclass method.
+    - Constructors are never inherited.
+    - List<T> is generally preferable to ArrayList<T> when declaring the variable.
+
+------------------------------------------------------------------------------------------------------
+# Topic 08 — Abstraction
+------------------------------------------------------------------------------------------------------
+
+## Scope of Topic :
+    - For Java/Spring Boot, abstraction is particularly important because it leads directly into :
+
+        Abstraction
+        ↓
+        Abstract Classes
+        ↓
+        Interfaces
+        ↓
+        Dependency Inversion
+        ↓
+        SOLID
+        ↓
+        Design Patterns
+        ↓
+        Spring Dependency Injection
+
+##  8.1 What is Abstraction ?
+    - Abstraction means exposing what an object can do while hiding unnecessary implementation details.
+    - A simple example : payment.processPayment();
+    - The caller knows : "I can process a payment."
+    - The caller does not need to know : how the payment gateway works, how authentication happens, how the transaction is created, how retries work, how the response is parsed.
+    - Those implementation details are hidden behind the abstraction.
+    - Conceptually : 
+                                        Payment
+                                            │
+                                    ┌────────┴────────┐
+                                    │                 │
+                                CreditCard           UPI
+                                    │                 │
+                             implementation      implementation
+                                    │                 │
+                                    └────────┬────────┘
+                                             ↓
+                                     processPayment()
+
+    - Program against the behavior/contract, not the implementation details.
+
+##  7.2 Abstraction vs Encapsulation :
+    - Encapsulation : How do I protect and control access to internal state ?
+    - Abstraction : What should this object expose, while hiding how it achieves it ?
+    - Example:
+                abstract class Payment {
+                    abstract void processPayment();
+                }
+    - The caller knows : processPayment() but doesn't need to know its implementation.
+    - Simple distinction : 
+                            a. Encapsulation → Hide/protect internal state
+                            b. Abstraction   → Hide implementation complexity
+
+##  7.3 How does Java provide abstraction ?
+    - Java primarily gives us two mechanisms :
+            a. Abstract classes :
+                                    abstract class Payment {
+                                        abstract void processPayment();
+                                    }
+            
+            b. Interfaces : 
+                                    interface Payment {
+                                        void processPayment();
+                                    }
+
+##  7.4 Abstract Classes : 
+    - An abstract class is declared with : abstract class
+    - Example:
+                abstract class Application {
+                    public void submitApplication() {
+                        System.out.println("Application submitted");
+                    }
+                    public abstract void displayDetails();
+                }
+
+    - Notice something important. An abstract class can contain :
+    - Concrete methods : These have implementations.
+    - Example : 
+                        public void submitApplication() {
+                            System.out.println("Application submitted");
+                        }
+
+    - Abstract methods : These have no implementation in the parent. The child must provide the implementation.
+    - Example :
+                        public abstract void displayDetails();
+
+##  7.5 Why have an abstract method ?
+    - Suppose every application must display its details, but each application displays them differently.
+    - The parent establishes the contract : Every Application must provide displayDetails(). But it doesn't dictate the implementation. That's abstraction.
+
+##  7.6 Can we create an object of an abstract class ?
+    - 
+            
