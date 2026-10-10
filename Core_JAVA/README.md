@@ -546,7 +546,7 @@
 
     - Program against the behavior/contract, not the implementation details.
 
-##  7.2 Abstraction vs Encapsulation :
+##  8.2 Abstraction vs Encapsulation :
     - Encapsulation : How do I protect and control access to internal state ?
     - Abstraction : What should this object expose, while hiding how it achieves it ?
     - Example:
@@ -558,7 +558,7 @@
                             a. Encapsulation → Hide/protect internal state
                             b. Abstraction   → Hide implementation complexity
 
-##  7.3 How does Java provide abstraction ?
+##  8.3 How does Java provide abstraction ?
     - Java primarily gives us two mechanisms :
             a. Abstract classes :
                                     abstract class Payment {
@@ -570,7 +570,7 @@
                                         void processPayment();
                                     }
 
-##  7.4 Abstract Classes : 
+##  8.4 Abstract Classes : 
     - An abstract class is declared with : abstract class
     - Example:
                 abstract class Application {
@@ -591,10 +591,10 @@
     - Example :
                         public abstract void displayDetails();
 
-##  7.5 Why have an abstract method ?
+##  8.5 Why have an abstract method ?
     - Suppose every application must display its details, but each application displays them differently.
     - The parent establishes the contract : Every Application must provide displayDetails(). But it doesn't dictate the implementation. That's abstraction.
 
-##  7.6 Can we create an object of an abstract class ?
+##  8.6 Can we create an object of an abstract class ?
     - 
             
