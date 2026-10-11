@@ -512,18 +512,18 @@
     - For Java/Spring Boot, abstraction is particularly important because it leads directly into :
 
         Abstraction
-        ↓
-        Abstract Classes
-        ↓
+            ↓
+      Abstract Classes
+            ↓
         Interfaces
-        ↓
-        Dependency Inversion
-        ↓
-        SOLID
-        ↓
-        Design Patterns
-        ↓
-        Spring Dependency Injection
+            ↓
+    Dependency Inversion
+            ↓
+          SOLID
+            ↓
+     Design Patterns
+            ↓
+  Spring Dependency Injection
 
 ##  8.1 What is Abstraction ?
     - Abstraction means exposing what an object can do while hiding unnecessary implementation details.
@@ -596,5 +596,276 @@
     - The parent establishes the contract : Every Application must provide displayDetails(). But it doesn't dictate the implementation. That's abstraction.
 
 ##  8.6 Can we create an object of an abstract class ?
-    - 
+    - No. This is invalid : Application app = new Application(); because Application is abstract. You get a compilation error.
+    - But this is valid : Application app = new SWEApplication(); because the actual concrete child provides implementations for all required abstract methods.
+    - So : 
+            abstract class
+                ↓
+            cannot instantiate directly
+                ↓
+            concrete subclass
+                ↓
+            can instantiate
+
+##  8.7 Abstract class can have state : 
+    - This is an important difference from how beginners often think about abstraction.
+    - An abstract class can have : 
+                                        abstract class Application {
+
+                                            private String company;
+                                            private String role;
+
+                                            public Application(String company, String role) {
+                                                this.company = company;
+                                                this.role = role;
+                                            }
+                                        }
+
+    - It can have : fields, constructors, concrete methods, abstract methods, static methods, final methods. So abstract class is still a class.
+
+##  8.8 Abstract class constructor : 
+    - Even though we cannot instantiate : new Application() the abstract class can have a constructor.
+    - Why ? : Because when a child is created : SWEApplication app = new SWEApplication("Google", "SDE-2"); the parent portion of the object must still be initialized.
+    - Conceptually:
+                    new SWEApplication(...)
+                            ↓
+                    Application constructor
+                            ↓
+                    SWEApplication constructor
+                            ↓
+                    SWEApplication object
+
+    - So this is valid : 
+                            abstract class Application {
+
+                                protected String company;
+
+                                Application(String company) {
+                                    this.company = company;
+                                }
+                            }
+
+##  8.9 Abstract class + polymorphism : 
+    -   Example : 
+                    abstract class Application {
+                        abstract void displayDetails();
+                    }
+
+                    class SWEApplication extends Application {
+                        @Override
+                        void displayDetails() {
+                            System.out.println("SWE");
+                        }
+                    }
+
+                    Application app = new SWEApplication();
+                    app.displayDetails();
+
+    - We have : Abstraction + Inheritance + Method overriding -> Runtime polymorphism
+
+##  8.10 What is an Interface ?
+    - An interface defines a contract/capability that a class agrees to implement.
+    - Example:
+                interface PaymentProcessor {
+                    void processPayment();
+                }
+
+                class StripePayment implements PaymentProcessor {
+                    @Override
+                    public void processPayment() {
+                        System.out.println("Processing Stripe payment");
+                    }
+                }
+
+                class RazorpayPayment implements PaymentProcessor {
+                    @Override
+                    public void processPayment() {
+                        System.out.println("Processing Razorpay payment");
+                    }
+                }
+
+                PaymentProcessor payment = new StripePayment();
+                payment.processPayment();
+
+    - Again, we have abstraction + polymorphism.
+
+##  8.11 extends vs implements : 
+    - For class inheritance : class SWEApplication extends Application {}
+    - For implementing an interface : class StripePayment implements PaymentProcessor {}
+    - Think : class → extends → class && class → implements → interface
+    - A class can implement multiple interfaces : class PaymentService implements PaymentProcessor, RefundProcessor {}
+    - But a Java class can extend only one class : class Child extends Parent {}
+    - We cannot : class Child extends Parent1, Parent2 { } // ❌
+    - This is one reason interfaces are extremely important in Java design.
+
+##  8.12 Abstract Class vs Interface : 
+    - Interfaces can have : default, static, private methods with implementations.
+    - Abstract class represents a shared base/type with potentially shared state and implementation.
+    - Interface represents a contract/capability that unrelated classes can implement.
+
+    | Feature                    | Abstract Class                       | Interface                                 |
+    | -------------------------- | ------------------------------------ | ----------------------------------------- |
+    | Declared with              | `abstract class`                     | `interface`                               |
+    | Can have instance fields   | Yes                                  | Generally no mutable instance state       |
+    | Constructor                | Yes                                  | No                                        |
+    | Concrete methods           | Yes                                  | Yes, including `default`/`static` methods |
+    | Abstract methods           | Yes                                  | Yes                                       |
+    | Class can extend multiple? | No                                   | A class can implement multiple            |
+    | Keyword                    | `extends`                            | `implements`                              |
+    | Primary purpose            | Shared base + partial implementation | Contract/capability                       |
+    | Can instantiate directly?  | No                                   | No                                        |
+
+##  8.13 When should you use an abstract class ?
+    - Use an abstract class when subclasses genuinely share : common state, common behavior, constructor logic, protected helper methods, an inheritance relationship.
+    - Example:
+                Application
+                    │
+                    ├── SWEApplication
+                    ├── DataScienceApplication
+                    └── ProductApplication
+
+    - If all of them genuinely share : company, role, status, submit(), withdraw() an abstract base class can make sense.
+
+##  8.14 When should you use an interface ?
+    - Use an interface when you're describing a capability/contract.
+    - For example :
+                    interface NotificationSender {
+                        void send(String message);
+                    }
+
+    - Different classes can implement it :
+                                            class EmailNotification implements NotificationSender {...}
+                                            class SmsNotification implements NotificationSender {...}
+                                            class PushNotification implements NotificationSender {...}
+    
+    - Notice something interesting : These classes don't necessarily have an inheritance relationship.
+    - They simply share a capability : Can send notifications. That's a very strong use case for interfaces.
+
+##  8.15 Real Spring Boot connection : 
+    - This is where abstraction becomes extremely relevant to our backend goal.
+    - Imagine : 
+                interface PaymentService {
+                    void processPayment();
+                }
+
+    - Implementation :
+                        class StripePaymentService implements PaymentService {
+                            @Override
+                            public void processPayment() {
+                                // Stripe implementation
+                            }
+                        }
+    - Another :
+                    class RazorpayPaymentService implements PaymentService {
+                        @Override
+                        public void processPayment() {
+                            // Razorpay implementation
+                        }
+                    }
+
+    - Then another service can depend on : PaymentService instead of : StripePaymentService
+    - This is the foundation for Dependency Inversion + Dependency Injection.
+    - Eventually Spring can manage the implementation :
+                                                            @Service
+                                                            class StripePaymentService implements PaymentService {
+                                                            }
+
+    - and inject the abstraction : private final PaymentService paymentService;
+    - We don't need to learn Spring DI yet.
+    - Just recognize the architectural connection :
+                                                        Interface
+                                                            ↓
+                                                        Abstraction
+                                                            ↓
+                                                        Dependency Inversion
+                                                            ↓
+                                                        Dependency Injection
+                                                            ↓
+                                                        Spring
+
+##  8.16 Abstraction + Polymorphism : 
+    - These two concepts work together very frequently.
+    - PaymentProcessor processor = new StripePaymentProcessor(); processor.processPayment();
+    - The caller knows only : PaymentProcessor -> processPayment()
+    - The implementation is : StripePaymentProcessor. And runtime polymorphism determines which implementation runs.
+    - Mental Model : 
+                        Abstraction
+                            ↓
+                        "What can you do?"
+                            ↓
+                        Interface / abstract class
+
+                        Polymorphism
+                            ↓
+                        "Which implementation should execute?"
+                            ↓
+                        Runtime dispatch
+
+##  📝 Revision Notes
+    - Abstraction : Expose essential behavior while hiding implementation details.
+    - Encapsulation vs Abstraction : Encapsulation → protect/control internal state && Abstraction → hide implementation complexity
+    - Abstract class : Cannot instantiate directly.
+    - Interface : A contract/capability that classes implement.
+    - Abstract class :
+                        → shared base
+                        → shared state
+                        → shared implementation
+                        → constructor possible
+                        → single class inheritance
+    - Interface :
+                        → contract/capability
+                        → multiple interfaces possible
+                        → useful for loose coupling
+                        → central to dependency inversion
+
+##  Things to remember : 
+    - So the parent's constructor initializes the parent portion of the child object. Think of the object as :
+
+            SWEApplication4 object
+            ┌─────────────────────────────┐
+            │ Application4 portion        │
+            │                             │
+            │ company = "Google"          │
+            │ role = "SDE-2"              │
+            │                             │
+            ├─────────────────────────────┤
+            │ SWEApplication4 portion     │
+            │                             │
+            │ programmingLanguage="Java"  │
+            └─────────────────────────────┘
+
+    - Therefore : An abstract class cannot be instantiated directly, but its constructor is invoked when a concrete subclass object is created.
+    - Better distinction:
+        a. Abstract class : A shared base abstraction where related subclasses can share state, constructors, and implementation.
+        b. Interface : A contract/capability that different classes can implement, without requiring them to share a common class hierarchy.
+    - The deeper reason is that Java avoids multiple class inheritance, which can create ambiguity when two parent classes provide conflicting state or implementations.
+    - Java instead allows : class C extends A implements X, Y, Z {}
+    - So : One superclass + Multiple interfaces
+    - This gives Java multiple contracts/capabilities without allowing multiple class inheritance.
+    - Now the consumer depends on the abstraction, not a particular implementation.
+    - We could have :
+                        PaymentService
+                             ↑
+                        ┌────┴───────────┐
+                        │                │
+                        Stripe         Razorpay
+
+    - And the consumer doesn't need to change simply because the implementation changes.
+    - This is the foundation of Dependency Inversion and later Spring Dependency Injection.
+
+## Lock in these points before moving on :
+    1. Abstract class cannot be instantiated directly.
+    2. Abstract class can have a constructor because that constructor initializes the parent portion when a concrete child is created.
+    3. Interface ≠ "no implementation". Modern Java interfaces can contain default/static/private methods.
+    4. Abstract class = shared base/state/implementation. Interface = contract/capability and loose coupling.
+
+
+
+    
+
+
+
+
+                                                    
+
             
