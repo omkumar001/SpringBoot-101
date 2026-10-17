@@ -473,3 +473,241 @@
                                             → no instance state/constructor
                                             → can have default/static/private methods
     
+------------------------------------------------------------------------------------------------------
+# Topic 09 — Method Overloading
+------------------------------------------------------------------------------------------------------
+##  About :
+    - We’ll cover this in prerequisite order: first the method-signature rules, then how the compiler selects an overload, then overloading vs. overriding, and finally ambiguous calls and interview edge cases. After the theory and revision notes, we’ll implement examples and answer checkpoints before moving to static and final.
+
+##  9.1 What method overloading means : 
+    - Method overloading means defining multiple methods with the same name but different parameter lists, usually to offer related operations for different inputs.
+    - Examples : 
+                    class Calculator {
+                        int add(int a, int b) {
+                            return a + b;
+                        }
+
+                        int add(int a, int b, int c) {
+                            return a + b + c;
+                        }
+
+                        double add(double a, double b) {
+                            return a + b;
+                        }
+                    }
+
+                    Calculator calculator = new Calculator();
+                    calculator.add(2, 3);       // add(int, int)
+                    calculator.add(2, 3, 4);    // add(int, int, int)
+                    calculator.add(2.5, 3.5);   // add(double, double)
+
+##  9.2 Prerequisite: what makes a method signature different ?
+    - For overload selection, focus on the method name and its parameter types/order/count.
+    - These are valid overloads :
+                                    void display(int value) { }
+                                    void display(String value) { }
+                                    void display(int value, String label) { }
+                                    void display(String label, int value) { }
+    
+    - They differ by parameter type, number, or order.
+    - These are not valid overloads :
+                                        int calculate(int value) { return value; }
+                                        // Invalid: return type alone does not distinguish an overload
+                                        double calculate(int value) { return value; }
+    
+    - Changing only parameter names also does not overload a method :
+                                                                        void show(int age) { }
+                                                                        void show(int score) { } // Invalid duplicate signature
+
+    - The return type may differ between valid overloads, but it cannot be the only difference.
+
+##  9.3 How the compiler chooses an overload :
+    - The compiler considers the compile-time types of the arguments and finds the most specific applicable method. It does not wait to inspect the object's runtime type to choose between overloads.
+    - A useful simplified order for understanding common examples :
+            1. Exact type match
+            2. Widening primitive conversion, such as int → long
+            3. Boxing/unboxing, such as int → Integer
+            4. Widening reference conversion, such as String → Object
+    
+    - This is a teaching shortcut, not the complete Java overload-resolution specification. When multiple candidates are applicable, Java uses more detailed rules to select the most specific one—or reports ambiguity.
+    - Example : 
+                class Printer {
+                    void print(int value) {
+                        System.out.println("int");
+                    }
+
+                    void print(long value) {
+                        System.out.println("long");
+                    }
+                }
+    
+                Printer p = new Printer();
+                p.print(5);    // int: exact match
+                p.print(5L);   // long: exact match
+
+    - 5 is an int literal, so print(int) wins. The compiler does not choose print(long) merely because an int can widen to long.
+    - Compile-time types matter.
+    - Example : 
+                class Animal { }
+                class Dog extends Animal { }
+
+                class Handler {
+                    void handle(Animal animal) {
+                        System.out.println("Animal");
+                    }
+
+                    void handle(Dog dog) {
+                        System.out.println("Dog");
+                    }
+                }
+
+                Dog dog = new Dog();
+                Animal animal = dog;
+
+                Handler handler = new Handler();
+                handler.handle(dog);     // Dog
+                handler.handle(animal);  // Animal
+    
+    - Both variables refer to a Dog object. But the overload is selected from the argument's declared type at the call site: Dog for the first call, Animal for the second.
+    - This is a key contrast with overriding, where the runtime object determines which overridden instance method executes.
+
+##  9.4 Overloading vs. overriding :
+    - We’ve already practiced overriding in inheritance and polymorphism. Here is the distinction to keep clear :
+
+| Feature              | Overloading                                      | Overriding                                                  |
+|----------------------|--------------------------------------------------|-------------------------------------------------------------|
+| Meaning              | Same method name, different parameter lists      | Subclass overrides inherited method with matching signature |
+| Relationship         | Occur in one class; inheritance is not required  | Requires inheritance or interface implementation            |
+| Parameters           | Must differ                                      | Must match                                                  |
+| Polymorphism         | Compile-time                                     | Runtime                                                     |
+| Method selection     | Compiler chooses overload from argument types    | Runtime dispatch chooses overridden instance method         |
+| Return type          | Cannot be the only difference                    | Must be compatible; covariant return types are allowed      |
+| `static` methods     | Can be overloaded                                | Static methods are hidden, not overridden                   |
+| `final` methods      | Can be overloaded under different signatures     | Cannot be overridden                                        |
+
+    - One example combining both : 
+                                    class Parent {
+                                        void show(Object value) {
+                                            System.out.println("Parent Object");
+                                        }
+
+                                        void describe() {
+                                            System.out.println("Parent describe");
+                                        }
+                                    }
+
+                                    class Child extends Parent {
+                                        // Overload
+                                        void show(String value) {
+                                            System.out.println("Child String");
+                                        }
+
+                                        // Override
+                                        @Override
+                                        void describe() {
+                                            System.out.println("Child describe");
+                                        }
+                                    }
+
+                                    Parent reference = new Child();
+                                    reference.show("hello"); // Parent.show(Object)
+                                    reference.describe();    // Child.describe()
+
+    - Why ?
+            - reference has compile-time type Parent. The compiler sees Parent.show(Object) but does not see Child.show(String) as an overload available through that reference.
+            - describe() is overridden. Runtime dispatch invokes Child.describe() because the actual object is a Child.
+    - Interview takeaway: overload resolution is based on compile-time-visible method signatures and argument types; overriding dispatch is based on the runtime object's class
+
+##  9.5 Ambiguous overloads and interview edge cases : 
+    - Edge case A : null with related reference types.
+    - Example : 
+                    void send(Object value) { }
+                    void send(String value) { }
+                    send(null); // Chooses send(String)
+
+    - String is more specific than Object, so Java chooses send(String).
+
+    - But :
+            void send(String value) { }
+            void send(Integer value) { }
+            send(null); // Compile-time error: ambiguous
+
+    - Neither String nor Integer is more specific than the other. Both can accept null, so the compiler cannot choose.
+    - We can disambiguate with a cast :
+                                        send((String) null);  // Chooses send(String)
+                                        send((Integer) null); // Chooses send(Integer)
+    
+    - Edge case B: primitive widening vs. boxing : 
+    - Example : 
+                void process(long value) {
+                    System.out.println("long");
+                }
+                void process(Integer value) {
+                    System.out.println("Integer");
+                }
+                process(10); // Chooses long
+
+    - For this call, Java can widen the int argument to long during the strict invocation phase. Boxing it into Integer is considered in a later phase, so the widening overload wins.
+
+    - Edge case C: fixed-arity method vs. varargs
+    - Example : 
+                void print(int value) {
+                    System.out.println("single int");
+                }
+                void print(int... values) {
+                    System.out.println("varargs");
+                }
+                print(7);       // single int
+                print(7, 8);    // varargs
+
+    - Java prefers an applicable fixed-arity overload over the variable-arity form.
+
+    - Edge case D: char can widen to int : 
+    - Example : 
+                    void inspect(int value) {
+                        System.out.println("int");
+                    }
+
+                    void inspect(char value) {
+                        System.out.println("char");
+                    }
+
+                    inspect('A'); // char: exact match
+    
+    - If only inspect(int) existed, a char argument could widen to int. ***
+
+    - Edge case E: overloads and generics can collide after type erasure :
+    - Example : 
+                void process(List<String> values) { }
+                // Invalid: same erased parameter type, List
+                void process(List<Integer> values) { }
+    
+    - Java generics use type erasure, so these declarations have the same erased method signature. We cannot overload them solely by changing a generic type argument.
+
+##  9.6 Revision notes :
+    - Overloading: same name, different parameter lists.
+    - Parameters can differ in count, type, or order.
+    - Return type alone does not create an overload.
+    - Compiler selects an overload using compile-time argument types and applicable conversion rules.
+    - Overloading = compile-time polymorphism.
+    - Overriding = runtime polymorphism.
+    - Overloads visible through a reference are constrained by its compile-time type.
+    - null may select the most specific reference-type overload—or cause ambiguity.
+    - Fixed-arity methods are preferred over varargs when applicable.
+    - Static methods can be overloaded; static methods are hidden, not overridden.
+    - @Override helps the compiler catch accidental signature mismatches.
+
+##  9.7 Important conceptual refinements : 
+    A.  What decides which overload is called ?
+        Answer: “The reference type decides the overloading at compile time.”
+        More precise: the compiler selects an overload using the methods visible at the call site, the compile-time types of the arguments, and Java's overload-resolution rules.
+    - The reference's compile-time type constrains which methods are visible, but argument types and applicable conversions also determine the chosen overload.
+
+    B. Overloading vs. overriding : 
+        - Understanding is strong. Keep this distinction precise:
+        - Overloading: the compiler chooses a method signature based on compile-time information.
+        - Overriding: runtime dispatch selects the implementation for the actual object's class.
+
+    C. Fixed-arity and varargs :
+        - A fixed-arity method is preferred when applicable in the earlier overload-resolution phases. Varargs are considered in a later phase, so they are not simply selected whenever multiple arguments are supplied.
+
