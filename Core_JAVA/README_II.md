@@ -711,3 +711,118 @@
     C. Fixed-arity and varargs :
         - A fixed-arity method is preferred when applicable in the earlier overload-resolution phases. Varargs are considered in a later phase, so they are not simply selected whenever multiple arguments are supplied.
 
+------------------------------------------------------------------------------------------------------
+# Topic 10 — Access Modifiers, static and final :
+------------------------------------------------------------------------------------------------------
+##  About :
+    1. Access modifiers — private, package-private, protected, public : fields, methods, constructors, classes : package and inheritance rules.
+    2. static - Static variables, methods, initialization blocks, class-level vs. instance-level state and restrictions.
+    3. final - Final variables, methods, classes, final references vs. immutable objects and static final constants.
+    4. Combined interview practice - Access control with inheritance, static method hiding vs. overriding, initialization order and common edge cases.
+
+##  10.1 — Access modifiers : 
+    1. What problem do access modifiers solve ?
+    - Access modifiers control where a class, field, method, or constructor can be accessed from.
+    - Example : Consider an application status :
+                                                class JobApplication {
+                                                    private String status = "APPLIED";
+
+                                                    public String getStatus() {
+                                                        return status;
+                                                    }
+
+                                                    public void updateStatus(String newStatus) {
+                                                        status = newStatus;
+                                                    }
+                                                }
+    
+    - A caller can read the status using getStatus() and update it through updateStatus(). It cannot directly access status from outside the class because the field is private.
+    - This supports encapsulation : the class controls how its internal state is accessed and modified.
+
+    2. The four access levels :
+
+    | Modifier              | Same Class  | Same Package | Subclass in Another Package       | Unrelated Class in Another Package        |
+    |-----------------------|-------------|--------------|-----------------------------------|-------------------------------------------|
+    | `private`             | Yes         | No           | No direct access                  | No                                        |
+    | No Modif. (Pack. pri.)| Yes         | Yes          | No, unless same package           | No                                        |
+    | `protected`           | Yes         | Yes          | Yes, subject to access rules      | No                                        |
+    | `public`              | Yes         | Yes          | Yes                               | Yes, subject to type/module accessibility |
+
+    - Package-private means you write no access modifier. It is not a keyword.
+    - The important distinction is protected : a subclass in a different package can access the inherited protected member through inheritance, but Java applies additional restrictions to access through object references. We’ll practise that separately.
+
+    3. Example : private and public :
+                                        class JobApplication {
+                                            private String company;
+                                            public String role;
+
+                                            public JobApplication(String company, String role) {
+                                                this.company = company;
+                                                this.role = role;
+                                            }
+
+                                            public String getCompany() {
+                                                return company;
+                                            }
+                                        }
+                                        JobApplication app = new JobApplication("Google", "SDE-2");
+                                        System.out.println(app.role);         // Accessible
+                                        System.out.println(app.getCompany()); // Accessible
+                                        // System.out.println(app.company);   // Compile-time error
+    
+    - company is accessible within JobApplication, including its constructor and getter. It is not directly accessible from unrelated external code.
+    - One design point : public does not automatically mean better. In backend code, fields are commonly kept private, and public methods expose the operations the class intends callers to use.
+
+    4. Access modifiers on different declarations :
+    - Fields : control who can directly access an object's or class's data.
+    - Methods : control who can invoke an operation.
+    - Constructors : control who can create instances using that constructor.
+    - Top-level classes : can be public or package-private. They cannot be declared private or protected.
+    - Nested classes : can use all four access levels.
+    - Example :
+                public class PaymentService {
+                    private String provider = "Stripe";
+
+                    protected void validatePayment() {
+                        System.out.println("Payment validated");
+                    }
+
+                    public void processPayment() {
+                        validatePayment();
+                        System.out.println("Processing payment");
+                    }
+                }
+    
+    - Here, provider is private, validatePayment() is protected, and processPayment() is public. These access levels are independent : making a class public does not make all its members public.
+
+    5. Important inheritance rule :
+    - A subclass does not gain direct access to a superclass's private members.
+    - Example : 
+                class Parent {
+                    private int value = 10;
+
+                    public int getValue() {
+                        return value;
+                    }
+                }
+
+                class Child extends Parent {
+                    void display() {
+                        // System.out.println(value); // Compile-time error
+                        System.out.println(getValue()); // Valid
+                    }
+                }
+    
+    - The private field still exists as part of the parent portion of the child object. The child simply cannot access it directly. It can use an accessible method provided by the parent.
+
+##  Revision notes
+    - private → only within the declaring top-level class's enclosing access scope. Private members are not directly accessible to unrelated classes or subclasses.
+    - Package-private → accessible within the same package.
+    - protected → same package + qualifying subclass access across packages.
+    - public → broadly accessible, subject to class and module accessibility.
+    - No modifier means package-private.
+    - Top-level classes can only be public or package-private.
+    - Access modifiers support encapsulation and API design.
+    - A subclass cannot directly access a superclass's private fields.
+    - A public class can still contain private fields and methods.
+    
