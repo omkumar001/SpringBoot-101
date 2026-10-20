@@ -825,4 +825,271 @@
     - Access modifiers support encapsulation and API design.
     - A subclass cannot directly access a superclass's private fields.
     - A public class can still contain private fields and methods.
+
+##  10.2 static :
+    - static - class-level members : Static variables, static methods, shared state, class vs. instance members and access restrictions.
+    - Static initialization : Static blocks, initialization order and when static members are initialized.
+    - final : Final variables, methods, classes, references vs. immutable objects, and static final constants.
+    - Combined interview edge cases : Static method hiding, overriding restrictions, initialization order, and tricky compile-time questions.
+
+##  10.2.1 — static variables and methods :
+    1. First, understand the difference : class vs. object :
+    - A class defines the structure and behavior of objects. Each object has its own instance state, while a static field belongs to the class and is shared among its instances.
+    - Example :
+                    class JobApplication {
+                        String company;
+                        static int totalApplications = 0;
+
+                        JobApplication(String company) {
+                            this.company = company;
+                            totalApplications++;
+                        }
+                    }
+
+    - Now create multiple objects :
+                                    JobApplication app1 = new JobApplication("Google");
+                                    JobApplication app2 = new JobApplication("Amazon");
     
+    - The state is conceptually :
+
+| Component            | Field               | Value                  | Notes                                    |
+|----------------------|---------------------|------------------------|------------------------------------------|
+| **Shared**           | `totalApplications` | 2                      | One static field shared by all instances.|
+| **Object: app1**     | `company`           | "Google"               | Each object has its own `company` field. |
+| **Object: app2**     | `company`           | "Amazon"               | Each object has its own `company` field. |
+
+    - Each object has its own company field. Both contribute to the shared application counter.
+    - The key distinction:
+                            - company is an instance variable : each object has its own value.
+                            - totalApplications is a static variable : one class-level field is shared by all instances of that class.
+
+    2. Static variables :
+    - A static variable is declared with the static keyword.
+    - Example : 
+                class Employee {
+                    String name;
+                    static String company = "GEP";
+                }
+
+    - Implementation :
+                        Employee e1 = new Employee();
+                        Employee e2 = new Employee();
+                        e1.name = "A";
+                        e2.name = "B";
+                        System.out.println(Employee.company);
+    
+    - Prefer accessing static members through the class name: Employee.company. This makes it clear that the field belongs to the class rather than to an individual object.
+    - A static field is not copied into each object. However, if it refers to a mutable object, that referenced object can still be changed.
+    
+    3. Static methods :
+    - A static method belongs to the class and can be called without creating an instance.
+    - Example :
+                class ApplicationUtils {
+                    static void printPlatform() {
+                        System.out.println("Application Platform");
+                    }
+                }
+    
+    - Call it like this : ApplicationUtils.printPlatform();
+    - We do not need :
+                        ApplicationUtils utils = new ApplicationUtils();
+                        utils.printPlatform();
+
+    - Although Java allows some static members to be accessed through an instance reference, doing so is discouraged because it obscures their class-level nature.
+
+    4. What can a static method access ?
+    - A static method has no this reference because it is not invoked on a particular object.
+    - Example :
+                class Employee {
+                    String name;
+                    static int employeeCount;
+
+                    static void printCount() {
+                        System.out.println(employeeCount);   // Valid
+                        // System.out.println(name);        // Compile-time error
+                    }
+
+                    void printName() {
+                        System.out.println(name);           // Valid
+                        System.out.println(employeeCount); // Valid
+                    }
+                }
+
+    - Why ?
+            - A static method can directly access static members.
+            - An instance method can access both static and instance members.
+            - A static method cannot directly access an instance field because there is no particular object associated with the call.
+            - A static method can still access an instance field through an explicitly supplied object, such as employee.name.
+
+    5. Static initialization blocks :
+    - A static initialization block executes when the JVM initializes the class, before normal use of the class's static members. It is useful for more involved class-level initialization.
+    - Example :
+                class Configuration {
+                    static String environment;
+
+                    static {
+                        environment = "PRODUCTION";
+                        System.out.println("Static block executed");
+                    }
+                }
+    
+    - A static block :
+                        - Runs when the class is initialized, not once per object.
+                        - Runs before the class's static initialization is complete.
+                        - Can initialize static fields using more complex logic.
+                        - Executes in source order relative to other static field initializers and static blocks.
+
+    - Example :
+                class InitializationDemo {
+                    static int value = 10;
+                    static {
+                        value = value + 5;
+                    }
+                    static {
+                        value = value * 2;
+                    }
+                }
+
+    - After class initialization, value is 30 : the field initializer runs first, followed by the two blocks in order.
+
+    6. Static vs. instance members :
+
+| Property                        | Static Member                              | Instance Member                         |
+|---------------------------------|-------------------------------------------|------------------------------------------|
+| **Belongs to**                  | Class                                     | Individual object                        |
+| **Number of copies**            | class-level field/class and class loader  | One field per object                     |
+| **Access style**                | Prefer `ClassName.member`                 | `object.member`                          |
+| **Call/Access by Object ?**     | No                                        | Yes                                      |
+| **Access of instance fields ?** | No                                        | Yes                                      |
+| **Typical use**                 | Counters/constants, stateless util. meth. | Object-specific state and behavior       |
+
+    - Backend connection : static methods are useful for operations that do not need per-object state. Static mutable fields require care in multi-threaded backend applications because all threads may share that state. ***
+
+##  Topic 02 — final :
+    - The final keyword restricts reassignment, overriding or inheritance depending on where it is applied.
+    
+    1. Final variables :
+    - A final variable can be assigned only once.
+    - Example : final int maxRetries = 3;  &  // maxRetries = 5; // Compile-time error
+    - A final field can be initialized at its declaration or in a constructor, provided it is definitely assigned exactly once along every constructor path.
+    - Example :
+                class JobApplication {
+                    private final String applicationId;
+
+                    JobApplication(String applicationId) {
+                        this.applicationId = applicationId;
+                    }
+                }
+    
+    - Each object can have a different applicationId, but it cannot be reassigned after construction.
+
+    2. Final references vs. immutable objects :
+    - This distinction is frequently tested in interviews.
+    - Example :
+                final List<String> skills = new ArrayList<>();
+                skills.add("Java");              // Allowed
+                // skills = new ArrayList<>();   // Compile-time error
+    
+    - The reference skills cannot point to a different list. But the list itself remains mutable, so adding or removing elements is allowed.
+    - final reference does not mean immutable object.
+    - An immutable object is one whose observable state cannot be changed after construction. String is an example of an immutable class.
+    
+    3. Final methods :
+    - A final method cannot be overridden by a subclass.
+    - Example :
+                class Parent {
+                    final void validate() {
+                        System.out.println("Validating");
+                    }
+                }
+
+                class Child extends Parent {
+                    // void validate() { } // Compile-time error
+                }
+    
+    - A final method is still inherited and can be called by a subclass if it is accessible. final prevents overriding; it does not prevent use.
+
+    4. Final classes : 
+    - A final class cannot be extended.
+    - Example :
+                final class PaymentConfiguration {
+                }
+
+                // class CustomConfiguration extends PaymentConfiguration { }
+                // Compile-time error
+    
+    - This can prevent subclasses from changing class behavior through inheritance. It does not by itself, make every object held by the class immutable.
+
+    5. static final constants :
+    - static final is commonly used for class-level constants.
+    - Example :
+                class PaymentLimits {
+                    static final int MAX_RETRIES = 3;
+                }
+
+    - Access it using : System.out.println(PaymentLimits.MAX_RETRIES);
+    - The field belongs to the class and its reference/value cannot be reassigned after initialization. For primitive values and immutable objects, this is a common constant pattern.
+
+##  Topic 03 — Interview edge cases :
+
+    Edge case 1 : Can a static method access an instance variable ?
+    - Not directly. It needs an object reference to access instance state.
+
+    Edge case 2 : Can a static method be overridden ?
+    - No. Static methods are hidden, not overridden. If a subclass declares a static method with a matching signature, the selected method depends on the compile-time type used to access it.
+    - Example :
+                class Parent {
+                    static void show() {
+                        System.out.println("Parent");
+                    }
+                }
+
+                class Child extends Parent {
+                    static void show() {
+                        System.out.println("Child");
+                    }
+                }
+
+    - If Parent ref = new Child();, then ref.show() invokes Parent.show(). Prefer Parent.show() or Child.show() to avoid this confusion.
+
+    Edge case 3 : Can a final method be overloaded ?
+    - Yes. final prevents overriding, not overloading. A class can have multiple methods with the same name and different parameter lists, even if one of those methods is final.
+
+    Edge case 4 : Can a final reference point to a mutable object ?
+    - Yes. The reference cannot be reassigned, but the referenced object's state may change.
+
+    Edge case 5 : What runs first : static initialization or constructors ?
+    - Class initialization occurs before instances of that class are constructed. Static field initializers and static blocks run in source order during class initialization. Instance field initializers and instance initialization blocks then participate in object construction, followed by the constructor body.
+
+    Edge case 6 : Is every static final field a compile-time constant ?
+    - No. A compile-time constant requires a constant variable—for example, a final primitive or String initialized with a constant expression. A static final field initialized using new, a method call or other non-constant expression is not necessarily a compile-time constant.
+
+##  Revision notes
+    - static members belong to the class whereas instance members belong to individual objects.
+    - Prefer accessing static members through ClassName.member.
+    - Static methods have no this reference and cannot directly access instance fields.
+    - Static blocks execute during class initialization, in source order.
+    - final variables can be assigned only once.
+    - final references can still refer to mutable objects.
+    - final methods cannot be overridden.
+    - final classes cannot be extended.
+    - Static methods are hidden not overridden.
+    - static final is a common pattern for constants but not every such field is a compile-time constant.
+
+##  3. Corrections to remember : 
+    A. Initialization order
+    - Answer says static initialization is followed by instance fields and methods, then the constructor.
+    The precise order is :
+    1. Static field initializers and static initialization blocks execute in textual order during class initialization.
+    2. When an object is created, superclass construction and instance initialization occur according to Java's constructor rules.
+    3. Instance field initializers and instance initialization blocks execute in textual order as part of instance initialization.
+    4. The constructor body executes.
+    - Instance methods are not automatically executed as part of initialization. They run when called. ***
+    
+    B. Compile-time constants : 
+    - Not every static final field is a compile-time constant.
+    - For example: static final int MAX_RETRIES = 3; & static final List<String> ITEMS = new ArrayList<>();
+    - MAX_RETRIES is a compile-time constant. ITEMS is not: it is a final reference initialized with a new expression, and the list remains mutable.
+
+    C. Shared mutable state in a backend service :
+    - Answer is right. For interview precision, add that simultaneous access and mutation can cause race conditions and visibility problems unless appropriately coordinated. A static field is not automatically thread-safe.
