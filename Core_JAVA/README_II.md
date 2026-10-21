@@ -1093,3 +1093,175 @@
 
     C. Shared mutable state in a backend service :
     - Answer is right. For interview precision, add that simultaneous access and mutation can cause race conditions and visibility problems unless appropriately coordinated. A static field is not automatically thread-safe.
+
+------------------------------------------------------------------------------------------------------
+# Topic 10 — equals(), hashCode() and toString() :
+------------------------------------------------------------------------------------------------------
+
+##  10.1 Theory — Understand the three methods :
+    - All three methods are declared in Java’s Object class, which is the root superclass of ordinary Java classes. Your own classes inherit them, even if you do not explicitly extend Object.
+
+    A. equals() — Logical equality :
+    - Question it answers: Are these two objects considered equal according to the meaning of their data ?
+    - Consider two employee objects :
+                                        Employee e1 = new Employee(101, "Aarav");
+                                        Employee e2 = new Employee(101, "Aarav");
+    
+    - They are two separate objects in memory. But if employee ID defines employee identity in your application, you may want e1 and e2 to be considered equal.
+    - By default, Object.equals() behaves like reference identity : two different objects are not equal. You override it when your class needs a different definition of equality.
+    - Example : e1.equals(e2);
+    - Without an override : normally false for these two separate instances.
+    - With a suitable override : potentially true, based on the fields your class defines as significant.
+    - Important distinction :
+                                - == compares object references when used with objects.
+                                - equals() checks the equality definition implemented by the class.
+
+    - Strings are a familiar example :
+                                        String s1 = new String("Java");
+                                        String s2 = new String("Java");
+                                        System.out.println(s1 == s2);      // false
+                                        System.out.println(s1.equals(s2)); // true
+    
+    - String overrides equals() to compare character content.
+
+    B. hashCode() — Hash-based lookup : 
+    - Question it answers : What integer hash value should be used to help organize and find this object in hash-based data structures ?
+    - Example : e1.hashCode();
+    - The method returns an int. Collections such as HashMap and HashSet use hash codes to help locate candidate entries efficiently, then use equality checks to distinguish objects when necessary.
+    - The critical contract is :
+                                    1. If two objects are equal according to equals(), they must return the same hashCode().
+                                    2. If two objects have the same hash code, they are not necessarily equal. This is called a hash collision.
+                                    3. A hash code does not need to be unique, and it is not a memory address guarantee.
+    
+    - For example, if e1.equals(e2) returns true, then e1.hashCode() and e2.hashCode() must match.
+    - If we override equals() but leave an inconsistent hashCode(), a HashSet may store what our application considers duplicate objects, or a HashMap lookup may fail to find an equivalent key.
+    
+    C. toString() — Human-readable representation
+    - Question it answers : How should this object be represented as text ?
+    - Example : System.out.println(e1);
+    - When an object is passed to System.out.println(), Java uses its string representation. For an ordinary object, the inherited implementation typically produces a class name followed by @ and a hexadecimal representation of its hash code.
+    - That output is usually not useful for debugging business objects.
+    - We can override toString() to produce meaningful information, for example : Employee{id=101, name='Aarav'}
+    - This is useful for :
+                            - Debugging application state.
+                            - Reading logs.
+                            - Inspecting objects during development.
+                            - Understanding test failures.
+    
+    - Important : toString() is for representation, not equality. Do not use matching toString() output as a substitute for equals().
+
+##  10.2 How the three methods work together :
+    - equals() : Defines logical equality between objects. “Do these objects represent the same employee ?”
+    - hashCode() : Supports efficient lookup in hash-based collections. “Which hash-based lookup area should be searched ?”
+    - toString() : Provides a readable textual representation. “What information should I see when I print this employee ?”
+    - Why equals() and hashCode() must be consistent : Imagine adding two logically equal employees to a HashSet.
+    - Example :
+                Employee e1 = new Employee(101, "Aarav");
+                Employee e2 = new Employee(101, "Aarav");
+    
+    - Suppose equals() considers them equal.
+
+    | Implementation                        | Possible Outcome in HashSet                                                             |
+    |---------------------------------------|-----------------------------------------------------------------------------------------|
+    | Neither method overridden             | Both may be stored because the objects have distinct identities                         |
+    | `equals()` overridden correctly       | Because `hashCode()` left inconsistent. So, both may be stored despite logical equality |
+    | Both overridden consistently          | The second equal employee is rejected as a duplicate                                    |
+
+    - The final outcome assumes the equality fields remain unchanged while the objects are in the set.
+    - Backend relevance : This matters when objects become HashMap keys, are deduplicated in HashSet, or are compared in application logic. It also matters for entity design, where we must choose carefully which fields define identity.
+
+##  10.3 The equals() contract :
+    - Our implementation must obey these rules :
+
+| Property   | Meaning                                                                 |
+|------------|-------------------------------------------------------------------------|
+| Reflexive  | `x.equals(x)` must be true.                                             |
+| Symmetric  | If `x.equals(y)` is true, `y.equals(x)` must also be true.              |
+| Transitive | If `x.equals(y)` and `y.equals(z)` are true, `x.equals(z)` must be true.|
+| Consistent | Repeated calls return same results if relevant info. remains unchanged. |
+| Non-null   | `x.equals(null)` must be false.                                         |
+
+    - For hashCode(), the central contract is that equal objects must have equal hash codes. Unequal objects are allowed to share a hash code.
+    - One additional rule for both methods : If fields used to calculate equality or hashing, change while an object is stored as a hash-based key, collection lookups can stop behaving as expected. Prefer immutable equality fields for hash keys.
+
+##  10.4 Quick reference
+
+| Method    | Exact Signature          | Return Type |
+|-----------|--------------------------|-------------|
+| `equals`  | `equals(Object obj)`     | `boolean`   |
+| `hashCode`| `hashCode()`             | `int`       |
+| `toString`| `toString()`             | `String`    |
+
+## JAVA Example :
+- Each section has a distinct responsibility:
+- The method follows a pattern: handle obvious cases, establish that the comparison is valid, then compare the data that defines equality.
+- We are not missing another Java syntax feature here. The missing conceptual connection was between reference identity, runtime types, casting and the business definition of equality.
+
+| Code Section                   | Responsibility                                  |
+|--------------------------------|-------------------------------------------------|
+| `this == obj`                  | Recognize the same object immediately.          |
+| `obj == null`                  | Reject a null comparison safely.                |
+| `getClass() != obj.getClass()` | Enforce exact runtime-class equality.           |
+| `(Product) obj`                | Obtain a `Product` reference for field access.  |
+| `productId == other.productId` | Apply the class's logical equality rule.        |
+
+##  10.5 Revision notes :
+    A. equals() : 
+    - Defined in Object.
+    - Default behavior compares object identity.
+    - Override it to define logical equality.
+    - Must satisfy the equality contract.
+
+    B. hashCode() : 
+    - Returns an integer.
+    - Used by HashMap, HashSet, and other hash-based structures.
+    - Equal objects must have equal hash codes.
+    - Hash collisions are valid.
+
+    C. toString() : 
+    - Returns a string representation.
+    - Useful for debugging and logging.
+    - Override it to make object output meaningful.
+    - Do not use it to implement equality.
+
+##  10.6 Minor corrections before we move on :
+    Q1 — Why are e1 and e4 equal ?
+    - Correct. Both have employeeId = 101, and our equality definition uses only that field. The different departments do not affect equality.
+
+    Q2 — Why must e1 and e2 have the same hash code ?
+    - Correct. Equal objects must have equal hash codes. Our implementation calculates the hash using employeeId, which is the same for both objects.
+
+    Q3 — Can unequal objects have the same hash code ?
+    - Correct conclusion, with one clarification: unequal objects can share a hash code due to collisions. Different employee IDs in our implementation will often produce different hash codes, but we must not rely on hash codes being unique.
+
+    Q4 — Why does the HashSet contain that number of elements ?
+    - Our explanation needs refinement. A HashSet does not simply store unique hash codes. It uses hash codes to locate candidates and equals() to determine whether an equivalent element already exists. For our test data, the expected size is 2: the three objects with ID 101 are considered equal, while the object with ID 102 is distinct.
+
+    Q5 — Why use only employeeId in hashCode() ?
+    - The reasoning is incorrect: hashCode() returning an int does not mean we should use only int fields. Hash codes can be calculated from strings, multiple fields, and other values. Our implementation is valid because employeeId alone defines equality. The hash calculation must be consistent with that equality definition, not with the field types.
+
+    Q6 - Why can mutating a field used by hashCode() break a HashMap lookup ?
+    - Our answer needs correction. The problem is not deduplication. A key is inserted using its hash code at insertion time. If a field contributing to that hash code changes, a later lookup may calculate a different hash code and search a different bucket.
+    - The entry can remain stored in its original bucket, so the lookup may fail—even when you search using the same object reference.
+    - Practical rule : Avoid changing fields that determine equality and hashing while an object is being used as a hash-based key.
+
+    Q7 - Should every field be included in equals() and hashCode() ?
+    - Our first point is correct : it depends on the equality definition. However, it is not generally true that only one field should be used.
+    - Include the fields that define logical equality.
+    - hashCode() must use information consistent with equals().
+    - It is valid to use fewer fields in hashCode() than in equals(), although this may increase collisions.
+    - We can use multiple fields in both methods. For your Employees class, using only employeeId is valid because we deliberately defined equality using that ID.
+
+    Q8 - What happens if you override equals() but not hashCode() ?
+    - Our answer identifies inconsistency, but the mechanism is important.
+    - Suppose two separate Employee objects have the same employeeId, and our overridden equals() considers them equal. If we inherit Object.hashCode(), they can still produce different hash codes. 
+    - A HashSet or HashMap uses the hash code to determine where to look first. If the objects produce different hash codes, the collection may look in different locations and never compare the objects using equals().
+    - Result : A HashSet may contain both logically equal employees, and a HashMap lookup using an equal-but-distinct key may fail.
+
+##  Key points to remember :
+    1. hashCode() helps HashMap and HashSet find the bucket where an object should be stored or searched for.
+    2. Different objects can have the same hash code, so a hash code alone cannot establish equality.
+    3. equals() checks whether an object in that bucket is logically equal to the object being added or searched for.
+    4. Without equals(), logically equal objects could be stored as duplicates or equivalent-key lookups could fail.
+    5. In short : hashCode() finds where to look; equals() determines whether the matching object is actually equal.
+

@@ -133,8 +133,8 @@ public class StaticFinalTest {
         System.out.println("Demonstrating edge cases with final and static:");
         StaticMethodTest.staticMethod();
         StaticMethodTestChild.staticMethod();
-        StaticMethodTest childObj = new StaticMethodTestChild();
-        childObj.staticMethod();
-        childObj.staticMethod("Hello from instance method!");
+        // StaticMethodTest childObj = new StaticMethodTestChild();
+        // childObj.staticMethod();
+        // childObj.staticMethod("Hello from instance method!");
     }
 }
