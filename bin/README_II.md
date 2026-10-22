@@ -1265,3 +1265,341 @@
     4. Without equals(), logically equal objects could be stored as duplicates or equivalent-key lookups could fail.
     5. In short : hashCode() finds where to look; equals() determines whether the matching object is actually equal.
 
+------------------------------------------------------------------------------------------------------
+# Topic 11 — Exception Handling Deep Dive
+------------------------------------------------------------------------------------------------------
+##  11.1 What is an exception ?
+    - An exception is an event that interrupts the normal flow of program execution.
+    - Example :
+                public class ExceptionDemo {
+                    public static void main(String[] args) {
+                        int result = 10 / 0;
+                        System.out.println(result);
+                        System.out.println("Program completed");
+                    }
+                }
+
+    - Integer division by zero throws an ArithmeticException. Execution of the current flow stops at that statement, and the remaining statements in the block are skipped unless the exception is handled.
+    - The purpose of exception handling is to detect, handle or propagate failures in a controlled way rather than letting unexpected failures terminate execution without appropriate handling.
+
+##  11.2 Java's exception hierarchy :
+
+    - Object  
+        └── Throwable : Root of Java's throwable types
+            ├── Error  
+            │   └── Serious JVM or environment problems, such as `OutOfMemoryError`.  
+            └── Exception  
+                ├── Failures that applications may handle or propagate.  
+                └── RuntimeException (a subclass of Exception)  
+                    └── Examples: `NullPointerException`, `ArithmeticException`.  
+    
+##  11.3 Checked vs unchecked exceptions :
+    - There are two major categories we need to understand for interviews : checked exceptions and unchecked exceptions.
+
+    - Checked exceptions : The compiler checks whether our code handles or declares these exceptions. Examples: IOException, SQLException. We generally need to catch the exception or declare it using throws, subject to Java's exception rules.
+    - Example :
+                import java.io.IOException;
+
+                void readFile() throws IOException {
+                    // File-reading operation
+                }
+
+    - Unchecked exceptions : These include RuntimeException and its subclasses. The compiler does not require us to catch or declare them. Examples: NullPointerException, IllegalArgumentException, ArithmeticException.
+    - Example : int result = 10 / 0; // This compiles but throws an ArithmeticException at runtime.
+    - Error and its subclasses are also unchecked in the Java language's exception-handling classification, but they are not ordinary application exceptions and generally should not be caught indiscriminately.
+
+##  11.4 try, catch, and finally :
+    - These keywords control how exceptions are handled.
+    - Example : 
+                try {
+                    int result = 10 / 0;
+                } catch (ArithmeticException exception) {
+                    System.out.println("Division by zero is not allowed.");
+                } finally {
+                    System.out.println("Execution reached the cleanup section.");
+                }
+
+    - try contains code that may throw an exception.
+    - catch handles a matching exception.
+    - finally normally executes whether the try block completes normally or an exception is handled or propagated.
+    - finally is commonly used for cleanup, although try-with-resources is preferred for many resources such as files and streams. finally is not an absolute guarantee that code will run under every possible JVM termination scenario.
+
+##  11.5 throw vs throws :
+    - These are different concepts and commonly tested together.
+    - Think of it this way: throw performs the action; throws declares a method's exception contract.
+
+| Keyword | Purpose                                                   | Example                                             |
+|---------|-----------------------------------------------------------|-----------------------------------------------------|
+| `throw` | Actually throws an exception object.                      | `throw new IllegalArgumentException("Invalid ID");` |
+| `throws`| Declares exceptions a method may propagate to its caller. | `void readFile() throws IOException`                |
+
+##  11.6 Exception propagation :
+    - Suppose method A() calls B(), and B() throws an exception.
+            - If B() handles it, execution can continue according to the handler.
+            - If B() does not handle it, the exception propagates to its caller.
+            - The caller can handle it or allow it to propagate further.
+            - If it remains unhandled up to the relevant thread boundary, the thread's uncaught-exception handling takes over.
+    - This is especially important in backend applications because exceptions may travel through service, controller, and framework layers.
+
+##  11.7 Custom exceptions :
+    - Applications often define exceptions that communicate domain-specific failures.
+    - For example, an e-commerce backend might need to represent an unavailable product or an invalid order state.
+    - A custom exception can extend RuntimeException for an unchecked exception or Exception for a checked exception.
+    - The choice depends on the intended contract : whether callers are required to handle or declare the failure, and how the application expects to recover.
+
+##  Revision notes :
+    - Keep these rules for future revision.
+
+| Concept            | Key Takeaway                                                    |
+|--------------------|-----------------------------------------------------------------|
+| `Throwable`        | Root of Java's throwable hierarchy.                             |
+| `Error`            | A serious problems; don't catch broadly without a clear reason. |
+| Checked exception  | Must be caught or declared, where required by the compiler.     |
+| Unchecked exception| No compiler requirement to catch or declare it.                 |
+| `try`              | Contains potentially failing operations.                        | 
+| `catch`            | Handles a matching exception.                                   |
+| `finally`          | Usually used for cleanup.                                       |
+| `throw`            | Throws an exception object.                                     |
+| `throws`           | Declares possible exception propagation.                        |
+| Custom exception   | Represents an application-specific failure.                     |
+| Propagation        | Allows callers to handle failures they can address.             |
+
+    - Exception and Error are separate subclasses of Throwable. We can define custom subclasses of either, but they serve different purposes.
+
+    1. Handling multiple RuntimeException types :
+    - Runtime exceptions are unchecked, so Java does not require us to catch or declare them. Common examples include IllegalArgumentException, NullPointerException, and ArithmeticException.
+    - Example :  
+                public class RuntimeExceptionDemo {
+
+                    public static void main(String[] args) {
+                        try {
+                            int age = -5;
+
+                            if (age < 0) {
+                                throw new IllegalArgumentException("Age cannot be negative");
+                            }
+
+                            String name = null;
+                            System.out.println(name.length());
+
+                            int result = 10 / 0;
+                            System.out.println(result);
+
+                        } catch (IllegalArgumentException e) {
+                            System.out.println("Invalid argument: " + e.getMessage());
+
+                        } catch (NullPointerException e) {
+                            System.out.println("A required reference was null.");
+
+                        } catch (ArithmeticException e) {
+                            System.out.println("An arithmetic operation failed.");
+                        }
+
+                        System.out.println("Program continues after handling.");
+                    }
+                }
+
+    - What to observe :
+        - The first throw creates an IllegalArgumentException.
+        - The first matching catch handles it.
+        - The remaining statements inside the try block are skipped, so the null dereference and division are never reached in this run.
+        - The program continues after the exception handler.
+        - To observe the other exception types, change the input or move the potentially failing operations into separate try blocks.
+    
+    2. Handling checked exceptions using Exception :
+    - Checked exceptions are exceptions the compiler requires us to catch or declare, unless the method is not required to handle that particular exception type. A common example is IOException when working with files.
+    - Example :
+                import java.io.BufferedReader;
+                import java.io.FileReader;
+                import java.io.IOException;
+
+                public class CheckedExceptionDemo {
+
+                    static void readFile() throws IOException {
+                        try (BufferedReader reader =
+                                new BufferedReader(new FileReader("data.txt"))) {
+
+                            String line = reader.readLine();
+                            System.out.println(line);
+                        }
+                    }
+
+                    public static void main(String[] args) {
+                        try {
+                            readFile();
+
+                        } catch (IOException e) {
+                            System.out.println("File operation failed: " + e.getMessage());
+                        }
+
+                        System.out.println("Program continues.");
+                    }
+                }
+
+    - Key concepts :
+        - IOException is a checked exception.
+        - throws IOException declares that readFile() may propagate that exception.
+        - catch (IOException e) handles it in main().
+        - try-with-resources automatically closes the reader, including when an exception occurs.
+    
+    - What if we use throws Exception ? 
+    - We can declare a broader exception type.
+    - Example :
+                static void performOperation() throws Exception {
+                    // Operation that may throw a checked exception
+                }
+    
+    - This is legal, but it communicates less precise information to callers. Prefer declaring the specific checked exceptions that form our method's contract when practical.
+    - Also, catch (Exception e) can catch both checked exceptions and runtime exceptions, because RuntimeException is a subclass of Exception. It does not catch Error.
+
+    3. Creating and handling a custom exception :
+    - Custom exceptions let us represent application-specific failures. For example, a banking application might need an exception for insufficient funds.
+    - Step A — Define the custom exception.
+    - Example :
+                class InsufficientFundsException extends Exception {
+
+                    public InsufficientFundsException(String message) {
+                        super(message);
+                    }
+                }
+    
+    - Here :
+            - extends Exception makes it a checked exception.
+            - The constructor accepts a descriptive message.
+            - super(message) passes that message to the parent Exception class.
+    
+    - Step B — Throw and handle it
+    - Example :             
+                class BankAccount {
+
+                    private double balance;
+
+                    public BankAccount(double balance) {
+                        this.balance = balance;
+                    }
+
+                    public void withdraw(double amount) throws InsufficientFundsException {
+
+                        if (amount > balance) {
+                            throw new InsufficientFundsException("Insufficient funds for withdrawal");
+                        }
+
+                        balance -= amount;
+                        System.out.println("Withdrawal successful. Balance: " + balance);
+                    }
+                }
+
+                public class CustomExceptionDemo {
+
+                    public static void main(String[] args) {
+                        BankAccount account = new BankAccount(1000);
+
+                        try {
+                            account.withdraw(1500);
+
+                        } catch (InsufficientFundsException e) {
+                            System.out.println("Transaction failed: " + e.getMessage());
+                        }
+                    }
+                }
+
+    - The flow is :
+                    1. withdraw() checks whether the requested amount exceeds the balance.
+                    2. If it does, throw creates and throws the custom exception.
+                    3. The method declares that possibility using throws.
+                    4. The caller catches the exception and handles the failed transaction.
+
+    - Checked vs unchecked custom exceptions :
+| Base Class         | Type       | Typical Use                                                                                    |
+|--------------------|------------|------------------------------------------------------------------------------------------------|
+| `Exception`        | Checked    | The caller is expected to handle or declare the failure.                                       |
+| `RuntimeException` | Unchecked  | Invalid arguments, invalid state, or failures that callers are not compiler-required to catch. |
+    
+    - Neither choice is universally correct. Choose based on the intended API contract and how callers should respond.
+
+    4. Custom Error class :
+    - Java's Error class represents serious problems, such as OutOfMemoryError or StackOverflowError. Unlike ordinary exceptions, these typically indicate that an application or JVM cannot safely continue normal operation.
+    - You can extend Error, but application-level failures such as insufficient funds should be modeled as exceptions, not errors.
+    - Example : Defining a custom Error subclass
+
+        class CriticalSystemError extends Error {
+
+            public CriticalSystemError(String message) {
+                super(message);
+            }
+        }
+
+        public class CustomErrorDemo {
+
+            public static void main(String[] args) {
+                try {
+                    throw new CriticalSystemError("Critical system failure");
+
+                } catch (CriticalSystemError e) {
+                    System.out.println("Critical error: " + e.getMessage());
+                }
+            }
+        }
+    
+    - This example demonstrates the Java syntax, not a recommended production error-handling strategy.
+    - extends Error creates a subclass of Error.
+    - super(message) passes the message to the parent class.
+    - The custom error is explicitly thrown.
+    - The specific catch block catches it because Java allows Error subclasses to be caught.
+
+    5. Important :
+    - Catching serious JVM errors does not necessarily make the application safe to continue. Avoid creating custom Error subclasses for normal business or application failures.
+    - Quick comparison :
+
+| Type                        | Example                                          | Checked? | Typical Handling                                          |
+|-----------------------------|--------------------------------------------------|----------|-----------------------------------------------------------|
+| Runtime exception           | `IllegalArgumentException`                       | No       | Catch when recovery is meaningful; otherwise propagate.   |
+| Checked exception           | `IOException`                                    | Yes      | Catch or declare it.                                      |
+| Custom exception            | `InsufficientFundsException extends Exception`   | Yes      | Communicate a domain-specific failure.                    |
+| Custom unchecked exception  | `InvalidOrderException extends RuntimeException` | No       | Communicate invalid state or application-level failure.   |
+| Custom error                | `CriticalSystemError extends Error`              | No       | Rarely appropriate for application-defined failures.      |
+
+## Important terms :
+    1. BufferedReader : A Java class that reads text efficiently by buffering characters, reducing direct read operations from the underlying source.
+    2. FileReader : A class that reads characters from a file. new FileReader("data.txt") creates an object connected to that file.
+    3. readLine() : A BufferedReader method that reads one line of text, excluding the line terminator; returns null when the end of the stream is reached.
+    4. Try-with-resources : A try statement that automatically closes resources implementing AutoCloseable, even when an exception occurs.
+    5. Can there be multiple try blocks? Yes. A method can contain multiple independent try blocks, including nested try blocks.
+    6. Can there be multiple catch blocks? Yes. One try can have multiple catch blocks for different exception types; more specific types must come before broader types.
+    7. Can there be multiple finally blocks? A single try statement can have only one finally block, but multiple try statements can each have their own finally block.
+    8. Can try exist without catch? Yes, if it has a finally block, or if it is a try-with-resources statement with neither catch nor finally.
+
+
+## Needs Revision :
+    1. Checked vs. unchecked exceptions ?
+    - Correct: Checked exceptions require handling or declaration; unchecked exceptions do not. RuntimeException and its subclasses are unchecked.
+    - Correction: Checked exceptions are not limited to the Exception class in general; RuntimeException also extends Exception. The distinction is that RuntimeException and its subclasses are exempt from the compiler's catch-or-declare requirement.
+
+    2. Why shouldn't every exception be caught and ignored ?
+    -Our answer is partly correct. The deeper reason is that ignoring exceptions can hide failures, leave operations incomplete, corrupt application state, and make debugging difficult.
+    - Exceptions should be handled where the code can recover meaningfully; otherwise, they should be propagated or logged appropriately.
+    
+    3. Service vs. controller exception handling ?
+    - This is not the same as the distinction between Exception and Error.
+        - Service layer: Implements business logic and may throw exceptions such as InsufficientFundsException.
+        - Controller layer: Translates failures into appropriate HTTP responses, often using centralized handling such as @ControllerAdvice.
+    - The service should not normally decide HTTP response details. The controller/API boundary is responsible for communicating failures to HTTP clients.
+    
+    4. Throwing an exception vs. returning an error value ?
+    - This answer mixes up exceptions with JVM Error types.
+    - Throwing an exception: Transfers control away from the current execution path to a matching handler or propagates the failure.
+    - Returning an error value: Returns normally with a value representing failure, such as false, null, or a result type containing an error.
+    - An exception does not necessarily prevent an application failure; it provides a mechanism to signal and handle one. An error value is also not necessarily an environment or JVM failure.
+    
+    5. Why can returning from finally be dangerous ?
+    - Our understanding that finally normally executes is correct, but it is not specifically a “safe block.”
+    - The key danger is that a return inside finally can override a return from try or catch and suppress an exception that was being propagated.
+    - For example, if try throws an exception but finally returns a value, the caller may receive the return value instead of seeing the exception.
+
+## What to revise before moving on :
+    - Focus on these three distinctions:
+        1. Exception vs. Error: Both are subclasses of Throwable; Error generally represents serious system/JVM problems.
+        2. Exception vs. error value: One uses exception propagation; the other returns a failure representation normally.
+        3. Business logic vs. HTTP error handling: Services handle domain behavior; controllers or centralized exception handlers map failures to HTTP responses.
+
+## 
