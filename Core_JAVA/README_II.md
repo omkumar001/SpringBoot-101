@@ -1596,10 +1596,32 @@
     - The key danger is that a return inside finally can override a return from try or catch and suppress an exception that was being propagated.
     - For example, if try throws an exception but finally returns a value, the caller may receive the return value instead of seeing the exception.
 
-## What to revise before moving on :
+##  What to revise before moving on :
     - Focus on these three distinctions:
         1. Exception vs. Error: Both are subclasses of Throwable; Error generally represents serious system/JVM problems.
         2. Exception vs. error value: One uses exception propagation; the other returns a failure representation normally.
         3. Business logic vs. HTTP error handling: Services handle domain behavior; controllers or centralized exception handlers map failures to HTTP responses.
 
-## 
+##  Priority Revision Areas :
+    - Exception hierarchy : Checked exceptions versus unchecked exceptions, including the relationship between Exception and RuntimeException.
+    - Control flow : Propagation, catch ordering, and what happens after a matching handler executes.
+    - finally : Normal execution, exception propagation, and why a return can suppress an exception.
+    - Try-with-resources : AutoCloseable, automatic closing, and resource cleanup when exceptions occur.
+
+    1. Multiple catch blocks
+    - Yes, a try can have multiple catch blocks. Our ordering is reversed: specific exceptions must come before broader exceptions. Otherwise, the broader catch may make the specific one unreachable.
+
+    2. throw vs. throws
+    - We understand that both relate to exceptions, but the distinction needs precision:
+    - throw actually throws an exception object.
+    - throws declares exceptions a method may propagate to its caller.
+    - throw does not itself mean propagation; propagation happens when the thrown exception is not handled at that point.
+
+    3. finally execution
+    - finally normally executes whether an exception is caught or propagates. An unhandled exception does not by itself prevent finally from executing. Exceptions include abrupt JVM termination, such as System.exit(), or a process being forcibly terminated.
+
+    4. Returning from finally
+    - We identified the risk of suppressing an exception. More precisely, a return in finally overrides a return from try or catch, and can suppress an exception that would otherwise propagate. Avoid returning from finally.
+
+    5. Try-with-resources
+    -   We understand that it avoids manual closing, but the key mechanism is missing : it automatically closes resources implementing AutoCloseable when the block exits, including exceptional exits. It also handles resource-closing exceptions more safely than typical manual cleanup.
