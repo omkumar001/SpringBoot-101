@@ -208,8 +208,143 @@
 
     2. A Map is not necessarily ordered.
     - A Map always represents key-value associations with unique keys, but ordering depends on its implementation. HashMap has no guaranteed order, LinkedHashMap preserves encounter order by default, and TreeMap sorts by key.
-    
+
     3. Queue terminology matters.
         - offer(e) — attempts to insert an element.
         - poll() — removes and returns the head, or returns null if empty.
         - peek() — returns the head without removing it, or returns null if empty.
+
+------------------------------------------------------------------------------------------------------
+# Topic 02 — ArrayList vs. LinkedList
+------------------------------------------------------------------------------------------------------
+##  Learning objective :
+    - We should be able to explain how ArrayList and LinkedList work internally, analyze their time and space complexities, choose between them for real backend workloads, and answer common interview questions.
+
+##  2.1 Understand the problem first :
+    - Both ArrayList and LinkedList implement Java's List interface. Both allow duplicates, preserve positional order and support index-based operations.
+    - So why do two implementations exist ?
+    - Because the same interface can be implemented using different data structures, resulting in different performance characteristics.
+    - Imagine storing 100,000 product IDs in a Spring Boot service :
+        - If we frequently retrieve products by index, which structure is better ?
+        - If we frequently insert and remove elements near the beginning, which structure is better ?
+        - What happens when we append elements repeatedly and the underlying storage runs out of capacity ?
+    
+    - To answer these, we need to understand their internals.
+
+##  2.2 Internal implementation :
+    A. ArrayList — Dynamic array :
+    - Conceptually, an ArrayList stores elements in an underlying array. Each element occupies a position accessible by index.
+    - Illustration : 4 elements stored in an array with capacity 6.
+
+    | Index   | 0      | 1      | 2      | 3      | 4      | 5      |
+    |---------|--------|--------|--------|--------|--------|--------|
+    | Item    | Apple  | Table  | Books  | Pencil | —      | —      |
+
+    - Key characteristics :
+        - Direct indexed access : The underlying array lets Java locate an element by index in constant time.
+        - Contiguous array slots : The references are stored in consecutive array positions.
+        - Dynamic capacity : When the backing array becomes full, Java allocates a larger array and copies the existing references.
+        - Efficient appends : Adding at the end is amortized \(O(1)\), although a resize operation can take \(O(n)\).
+    
+    - Example :
+                List<String> products = new ArrayList<>();
+                products.add("Apple");
+                products.add("Table");
+                products.add("Books");
+                System.out.println(products.get(2)); // Books
+
+    - The element at index 2 can be accessed directly without traversing the preceding elements.
+
+    B. LinkedList — Doubly linked list :
+    - A LinkedList stores elements in separate nodes. Each node holds the element and references to the previous and next nodes.
+    - Conceptual node layout, each node links to its neighbors. Conceptually, the structure looks like this :
+
+    | Previous (prev)  | Node       | Data   | Next (next)      |
+    |------------------|------------|--------|------------------|
+    | `null`           | Node 0     | Apple  | Points to Node 1 |
+    | Points to Node 0 | Node 1     | Table  | Points to Node 2 |
+    | Points to Node 1 | Node 2     | Books  | `null`           |
+
+    - Key characteristics :
+        - No backing array : Elements are stored in linked nodes.
+        - Sequential traversal : Accessing an element by index requires following node references from an end of the list.
+        - Efficient insertion and removal at the ends : The implementation maintains references to the first and last nodes.
+        - Extra memory overhead : Each node stores two links in addition to its element reference.
+    
+    - Example :
+                List<String> products = new LinkedList<>();
+                products.add("Apple");
+                products.add("Table");
+                products.add("Books");
+                System.out.println(products.get(2)); // Books
+
+    - The result is identical to ArrayList, but the internal work is different : LinkedList.get(2) must traverse nodes to reach the element.
+    - Important : A linked list is not automatically faster for insertion. The cost of finding the insertion position matters. If you first need to traverse the list to find an index, that traversal is still \(O(n)\).
+
+##  2.3 Time complexity — The interview-critical comparison :
+    - Let \(n\) be the number of elements in the list.
+
+| Operation                     | ArrayList           | LinkedList        |
+|-------------------------------|---------------------|-------------------|
+| `get(index)`                  | \(O(1)\)            | \(O(n)\)          |
+| `set(index, value)`           | \(O(1)\)            | \(O(n)\)          |
+| Append with `add(value)`      | Amortized \(O(1)\)  | \(O(1)\)          |
+| Insert at index 0             | \(O(n)\)            | \(O(1)\)          |
+| Remove first element          | \(O(n)\)            | \(O(1)\)          |
+| Insert/remove at a known node | Not Applicable dir. | \(O(1)\)          |
+| Search by value               | \(O(n)\)            | \(O(n)\)          |
+| Iterate through all elements  | \(O(n)\)            | \(O(n)\)          |
+
+    - A few qualifications matter :
+        - ArrayList.add(index, value) and indexed removals usually require shifting elements, making them \(O(n)\).
+        - LinkedList.add(index, value) is \(O(n)\) to locate the position, followed by \(O(1)\) link updates.
+        - Removing a node from a LinkedList is \(O(1)\) when you already have the node or an appropriate iterator position. Finding it by value is generally \(O(n)\).
+        - ArrayList resizing occasionally takes \(O(n)\), which is why append performance is described as amortized \(O(1)\).
+
+##  2.4 Why ArrayList is usually the default :
+    - Even when both structures have \(O(n)\) traversal, ArrayList often performs better in practice because it has :
+        - Better cache locality.
+        - Fewer allocations and less per-element memory overhead.
+        - No pointer chasing between separate nodes.
+        - Constant-time indexed access.
+    
+    - Production Usage : For most application lists — API results, product collections, configuration data, and retrieved database records — starts with ArrayList unless sour access pattern provides a specific reason to choose something else.
+
+##  2.5 How Java's LinkedList can be useful :
+    - One useful distinction : LinkedList implements both List and Deque, so it supports operations at both ends.
+    - Example :
+                LinkedList<String> tasks = new LinkedList<>();
+                tasks.addFirst("Urgent task");
+                tasks.addLast("Normal task");
+                System.out.println(tasks.removeFirst()); // Urgent task
+                System.out.println(tasks.removeLast());  // Normal task
+
+    - These end operations are \(O(1)\).
+    - However, if our requirement is simply a queue or deque, ArrayDeque is generally the better default for in-memory processing. It avoids the per-node allocation overhead of LinkedList.
+
+##  2.6 Practical decision framework :
+    - Use the following decision rules when writing backend Java code.
+
+    A. Choose ArrayList when :
+    - You frequently access elements by index.
+    - You append elements and iterate over the list.
+    - You store API results, product lists or database query results.
+    - You want a strong general-purpose default.
+
+    B. Consider LinkedList when :
+    - You specifically need linked-list behavior.
+    - You frequently insert or remove elements at either end.
+    - You already have an iterator or node position for local insertions/removals.
+
+    C. Consider ArrayDeque when :
+    - You need an efficient in-memory queue, stack, or double-ended queue.
+    - You do not need List operations such as indexed access.
+
+##  Important corrections :
+    Q1 — Is insertion at index 0 always faster in a LinkedList ?
+    - Our explanation about having a node reference is correct, but insertion at index 0 is a special case : LinkedList.add(0, value) can insert directly at the head in \(O(1)\), because the implementation maintains a reference to the first node. Traversal is not needed.
+    
+    Q2 — Binary search :
+    - ArrayList supports efficient binary search because indexed access is \(O(1)\), provided the list is sorted. A standard binary search on a LinkedList does not have the same \(O(\log n)\) time complexity because accessing its middle elements requires traversal.
+    - One further distinction: both structures perform a general linear search in \(O(n)\), but ArrayList often wins in practice because its elements are stored in a backing array, improving cache locality.
+
