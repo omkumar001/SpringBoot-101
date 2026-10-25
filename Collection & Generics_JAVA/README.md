@@ -348,3 +348,332 @@
     - ArrayList supports efficient binary search because indexed access is \(O(1)\), provided the list is sorted. A standard binary search on a LinkedList does not have the same \(O(\log n)\) time complexity because accessing its middle elements requires traversal.
     - One further distinction: both structures perform a general linear search in \(O(n)\), but ArrayList often wins in practice because its elements are stored in a backing array, improving cache locality.
 
+------------------------------------------------------------------------------------------------------
+# Topic 03 — HashMap Internals, Hashing, and Collisions
+------------------------------------------------------------------------------------------------------
+##  About :
+    - We will encounter it in Java fundamentals, backend development, caching, data processing, and discussions about time complexity.
+
+##  Part 1 — Why do we need HashMap ?
+    1.1 Consider a backend scenario
+    - Suppose you are building an e-commerce service with 100,000 products. Each product has a unique product ID :
+
+    | Product ID | Product Name |
+    |------------|--------------|
+    | 101        | Laptop       |
+    | 102        | Keyboard     |
+    | 103        | Mouse        |
+    | 104        | Monitor      |
+    | ...        | ...          |
+
+    - Our Spring Boot service receives a request : Find the product whose ID is 103.
+    - One approach is to store products in an ArrayList and iterate until you find the matching ID.
+    - Example :
+                    for (Product product : products) {
+                        if (product.getId() == 103) {
+                            return product;
+                        }
+                    }
+    
+    - In the worst case, we inspect all 100,000 products. Time complexity : O(n).
+    - What if the service needs to perform thousands of such lookups ?
+    - We want a data structure that can locate a value using its key without scanning every entry.
+    - This is the problem HashMap is designed to solve.
+    - Example :
+                Map<Integer, String> products = new HashMap<>();
+
+                products.put(101, "Laptop");
+                products.put(102, "Keyboard");
+                products.put(103, "Mouse");
+
+                System.out.println(products.get(103)); // Output : Mouse
+    
+    - For a well-distributed hash function, HashMap provides expected O(1) time for basic operations such as get() and put(). This is an expected performance characteristic, not an unconditional guarantee.
+
+    1.2 What makes this possible ?
+    - The key idea is hashing. Instead of checking every key sequentially, Java uses a key's hash code to help determine where its entry should be stored.
+    - The simplified process is : Key → Hash code → Bucket index → Find entry → Return value
+    - For example :
+                         Key: 103
+                            |
+                            v
+                        hashCode()
+                            |
+                            v
+                       Hash spreading
+                            |
+                            v
+                      Bucket index: 5
+                            |
+                            v
+                    Find the matching entry
+                            |
+                            v
+                        Return "Mouse"
+
+    - The bucket index above is illustrative, not the actual index calculated for the integer 103. There is an important detail : multiple keys can map to the same bucket. This is called a hash collision, and HashMap must handle it correctly. We'll examine how shortly.
+
+##  Part 2 — Internal Architecture of HashMap :
+    2.1 What does HashMap store internally ?
+    - In Java, HashMap uses an array of buckets. Each bucket can hold an entry containing a key, a value, and information that helps locate other entries.
+    - Conceptually, an entry contains :
+                                        static class Node<K, V> {
+                                            final int hash;
+                                            final K key;
+                                            V value;
+                                            Node<K, V> next;
+                                        }
+
+    - This is a simplified representation of the node structure used by Java's HashMap.
+    - Notice four fields :
+                            | Field  | Purpose                                                 |
+                            |--------|---------------------------------------------------------|
+                            | `hash` | Stores the computed hash value                          |
+                            | `key`  | Stores the key                                          |
+                            | `value`| Stores the associated value                             |
+                            | `next` | Links to another node in the same bucket when necessary |
+    
+    - Important : This node structure is an implementation detail, not part of the public Map API.
+
+    2.2 Visualizing the internal structure :
+    - Imagine a simplified bucket array with eight slots.
+    - Suppose three entries are inserted : 
+                                            map.put(10, "Laptop");
+                                            map.put(18, "Keyboard");
+                                            map.put(25, "Mouse");
+
+    - For this illustration, assume the bucket-selection function places keys 10 and 18 into the same bucket, while key 25 goes into another bucket.
+    - The structure could look like this :
+                                            Bucket Array
+
+                                            Index 0  →  null
+                                            Index 1  →  [10, "Laptop"] → [18, "Keyboard"] → null
+                                            Index 2  →  null
+                                            Index 3  →  [25, "Mouse"] → null
+                                            Index 4  →  null
+                                            Index 5  →  null
+                                            Index 6  →  null
+                                            Index 7  →  null
+
+    - The exact bucket positions here are illustrative. What matters : A bucket can contain more than one entry. Java needs a way to distinguish those entries when looking up a key. That brings us to hashing and collisions.
+
+##  Part 3 — Understanding Hashing :
+    3.1 What is a hash code ?
+    - A hash code is an integer associated with an object, produced by its hashCode() method.
+    - Every Java object inherits hashCode() from Object, unless its class overrides the method.
+    - Example :
+                Integer key = 103;
+                System.out.println(key.hashCode()); // Ouptut : 103
+    
+    - For an Integer, the hash code equals its integer value.
+    - For other classes, the result depends on their implementation of hashCode().
+    - Two different String objects containing the same characters produce the same hash code.
+    - Example :
+                String first = new String("Java");
+                String second = new String("Java");
+
+                System.out.println(first.hashCode() == second.hashCode()); // true
+                System.out.println(first == second); // false
+                System.out.println(first.equals(second)); // true
+
+    - Why ?
+            - first and second are separate objects.
+            - Their string contents are equal.
+            - String implements hashCode() and equals() based on string content.
+            - This distinction will become critical when we study how HashMap identifies keys.
+
+    3.2 How does HashMap calculate a bucket index ?
+    - A hash code can be any 32-bit integer. An array, however, requires a valid index within its bounds.
+    - Java therefore transforms the hash code and maps it to a bucket index.
+    - In modern Java implementations, HashMap uses a hash-spreading operation.
+    - Equivalent to : 
+                        static int hash(Object key) {
+                            int h;
+                            return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
+                        }
+    
+    - This is a simplified copy of the relevant hashing logic used by modern OpenJDK implementations.
+    - The operation combines the original hash with its upper bits to help distribute keys across buckets.
+    - When the bucket array has capacity n, the index is calculated as : index = (n - 1) & hash;
+    - This works because HashMap maintains a power-of-two table capacity.
+    - For now, remember the sequence :
+                                        1. Obtain the key's hashCode().
+                                        2. Spread the hash bits.
+                                        3. Calculate the bucket index.
+                                        4. Search the bucket for the matching key.
+    
+    - We will examine the bitwise operation and capacity requirements more deeply after we understand collisions.
+
+##  Part 4 — Hash Collisions :
+    4.1 What is a collision ?
+    - A collision occurs when two different keys map to the same bucket.
+    - For example :
+                    Key A → Hash value A → Bucket 3
+                    Key B → Hash value B → Bucket 3
+    
+    - Both keys need to be stored, even though the bucket index is the same.
+    - A collision does not mean that two keys are equal.
+    - It means that the hash table cannot distinguish their storage locations using the bucket index alone.
+    - There are two related cases :
+                                    - Same bucket, different hash codes : Different hash values map to the same bucket index.
+                                    - Same hash code : Different keys produce identical hash codes.
+
+    - Both cases are possible, and Java must handle them.
+
+    4.2 How does HashMap handle collisions ?
+    - Historically, Java's HashMap used linked lists within buckets. Modern Java implementations can also convert a heavily populated bucket into a balanced tree.
+    - Consider this simplified bucket :
+                                              Bucket 3
+                                                |
+                                                v
+                                         [Key A, Value A]
+                                                |
+                                                v
+                                         [Key B, Value B]
+                                                |
+                                                v
+                                         [Key C, Value C]
+                                                |
+                                                v
+                                               null
+    
+    - When a new entry maps to bucket 3, HashMap examines the existing entries in that bucket.
+    - It uses the stored hash and key equality checks to determine whether the key already exists.
+    - If the key exists, the associated value is updated.
+    - If the key is new, a new entry is added to the bucket.
+    - This is why a collision does not cause one key's value to overwrite another unrelated key's value.
+
+    4.3 What happens when a bucket becomes too crowded ?
+    - Modern Java's HashMap can convert a long bucket chain into a tree to improve lookup performance.
+    - In typical OpenJDK implementations :
+                                            - The treeification threshold is 8 entries.
+                                            - The minimum table capacity for treeification is 64.
+                                            - If the table is smaller, resizing may be attempted instead.
+
+    - These are implementation details, not guarantees of the Map interface.
+    - Tree-based buckets can improve collision-heavy lookup performance, typically toward \(O(\log n)\), although exact behavior depends on key characteristics and implementation details.
+    - For an ordinary, well-distributed HashMap, basic operations such as get() and put() are expected to take \(O(1)\) time.
+
+##  Part 5 — The Critical Relationship Between equals() and hashCode() :
+    - This is one of the most frequently tested parts of Java Collections.
+    
+    5.1 The contract :
+    - Java requires the following relationship : If a.equals(b) is true, then a.hashCode() must equal b.hashCode().
+    - The reverse is not required. Two objects can have the same hash code but still be unequal.
+    - For example :
+                    String first = "FB";
+                    String second = "Ea";
+
+                    System.out.println(first.hashCode());
+                    System.out.println(second.hashCode());
+                    System.out.println(first.equals(second));
+
+    - Both strings have the same hash code, but they are not equal. This is a valid hash collision.
+
+    5.2 What if we override equals() but not hashCode() ?
+    - Consider a custom class :
+                                    class Product {
+                                        private final int id;
+
+                                        Product(int id) {
+                                            this.id = id;
+                                        }
+
+                                        @Override
+                                        public boolean equals(Object obj) {
+                                            if (this == obj) {
+                                                return true;
+                                            }
+
+                                            if (!(obj instanceof Product other)) {
+                                                return false;
+                                            }
+
+                                            return this.id == other.id;
+                                        }
+                                    }
+    
+    - Suppose we use it as a key :
+                                    Map<Product, String> products = new HashMap<>();
+                                    products.put(new Product(101), "Laptop");
+                                    System.out.println(products.get(new Product(101)));
+
+    - We might expect "Laptop" because both keys have the same product ID.
+    - But without overriding hashCode(), this expectation is not guaranteed to hold.
+    - The default Object.hashCode() is not based on your id field. Consequently, two logically equal Product objects may be assigned different hash codes.
+    - They may be routed to different buckets, preventing the map from finding the original entry through the second key.
+
+    5.3 The correct implementation :
+    - Example :
+                import java.util.Objects;
+
+                class Product {
+                    private final int id;
+
+                    Product(int id) {
+                        this.id = id;
+                    }
+
+                    @Override
+                    public boolean equals(Object obj) {
+                        if (this == obj) {
+                            return true;
+                        }
+
+                        if (!(obj instanceof Product other)) {
+                            return false;
+                        }
+
+                        return this.id == other.id;
+                    }
+
+                    @Override
+                    public int hashCode() {
+                        return Objects.hash(id);
+                    }
+                }
+
+    - Now, two Product objects with the same ID produce equal hash codes and compare as equal.
+    - Key takeaway : When overriding equals(), we should also override hashCode() consistently. The fields used to determine equality should generally also determine the hash code.
+
+##  Part 6 — Load Factor and Resizing :
+    - A HashMap does not allocate a separate bucket for every entry in advance.
+    - It maintains a bucket array and grows it when the number of entries exceeds its resize threshold.
+
+    6.1 What is the load factor ?
+    - The load factor controls how full the table can become before resizing is triggered.
+    - The default load factor is 0.75.
+    - For example, if the table capacity is 16 :
+                                                    Capacity = 16
+                                                    Load factor = 0.75
+                                                    Resize threshold = 16 × 0.75 = 12
+    
+    - When the number of entries exceeds the threshold, the map resizes.
+    - In modern OpenJDK implementations, the table capacity generally doubles during a resize, subject to implementation limits.
+    - Resizing requires entries to be redistributed across the larger table. Therefore, an individual insertion that triggers resizing can be expensive.
+    - However, HashMap.put() remains expected \(O(1)\) under normal hashing assumptions, with occasional resizing costs amortized across insertions.
+    
+    6.2 Why not use a very high load factor ?
+    - A higher load factor can reduce memory overhead because the table resizes less frequently.
+    - However, a more crowded table can increase collisions and reduce lookup performance.
+    - A lower load factor may improve distribution at the cost of allocating more bucket space.
+    - The default 0.75 is a practical compromise for general use.
+
+##  Part 7 — Time Complexity Summary :
+
+| Operation             | Expected / Typical Complexity | Important Qualification                                 |
+|-----------------------|-------------------------------|---------------------------------------------------------|
+| `put(key, value)`     | \(O(1)\)                      | Occasional resizing can cost \(O(n)\)                   |
+| `get(key)`            | \(O(1)\)                      | Depends on hash distribution and collision handling     |
+| `containsKey(key)`    | \(O(1)\)                      | Same basic lookup considerations                        |
+| `remove(key)`         | \(O(1)\)                      | Depends on bucket structure                             |
+| Iterating all entries | \(O(n + c)\)                  | `c` is table capacity                                   |
+
+    - For interviews, avoid claiming that HashMap always performs every operation in constant time.
+    - A more accurate statement is : HashMap provides expected constant-time basic operations when hash codes are distributed well. Collisions and resizing can increase the cost of individual operations.
+
+##  Concepts to Remember :
+    - Equal objects must have equal hash codes; unequal objects can share hash codes.
+    - A collision does not mean two keys are equal. Equality determines whether a mapping already exists.
+    - Expected lookup complexity and amortized insertion complexity are different concepts.
+
