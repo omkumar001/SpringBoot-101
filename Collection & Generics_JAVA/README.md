@@ -677,3 +677,332 @@
     - A collision does not mean two keys are equal. Equality determines whether a mapping already exists.
     - Expected lookup complexity and amortized insertion complexity are different concepts.
 
+------------------------------------------------------------------------------------------------------
+# Topic 04 — Comparable vs. Comparator
+------------------------------------------------------------------------------------------------------
+##  Part 1 — Why Do We Need Comparable and Comparator ?
+    - Imagine we have the following Employee objects :
+                                                            Employee e1 = new Employee(103, "Amit", 80000);
+                                                            Employee e2 = new Employee(101, "Riya", 95000);
+                                                            Employee e3 = new Employee(102, "Rahul", 70000);
+    - We place them in a list :
+                                List<Employee> employees = new ArrayList<>();
+                                employees.add(e1);
+                                employees.add(e2);
+                                employees.add(e3);
+    
+    - Now we want to sort them.
+    - Possible requirements include:
+        - Sort by employee ID.
+        - Sort by salary.
+        - Sort alphabetically by name.
+        - Sort by salary descending, then by name ascending.
+    
+    - The problem : Java knows how to sort numbers and strings, but it cannot automatically determine how two arbitrary Employee objects should be ordered.
+    - Java needs a rule that answers : Given two employees, which one should come first ?
+    - This is where Comparable and Comparator come in.
+    - The Core Difference :
+
+| Feature                          | `Comparable<T>`                     | `Comparator<T>`                                |
+|----------------------------------|-------------------------------------|------------------------------------------------|
+| **Purpose**                      | Defines a type's natural ordering   | Defines a comparison rule                      |
+| **Package**                      | `java.lang`                         | `java.util`                                    |
+| **Main method**                  | `compareTo(T other)`                | `compare(T a, T b)`                            |
+| **Where comparison logic lives** | Inside the class being compared     | In a separate comparator                       |
+| **Number of ordering rules**     | Typically one natural ordering      | Multiple custom orderings                      |
+| **Common use**                   | Default sorting behavior            | Sorting differently for different requirements |
+
+    - Simple mental model :
+    - Comparable : How should objects of this class normally be ordered ?
+    - Comparator : How should I order these objects for this particular requirement ?
+    - For example, an employee might have a natural ordering by ID, but the business may also require sorting employees by salary or name.
+    - We can support all these requirements without changing the employee's natural ordering.
+
+##  Part 2 — Comparable: Defining Natural Ordering :
+    2.1 What is Comparable ?
+    - Comparable<T> is an interface in Java that allows a class to define its natural ordering.
+    - Its essential method is :
+                                public interface Comparable<T> {
+                                    int compareTo(T other);
+                                }
+    
+    - We implement Comparable when we want objects of your class to have a default comparison rule.
+    - How does compareTo() work ?
+    - Suppose we compare employee IDs : employee1.compareTo(employee2);
+    - The result indicates their relative ordering :
+
+    | Result             | Meaning                                   |
+    |--------------------|-------------------------------------------|
+    | Negative integer   | `employee1` comes before `employee2`      |
+    | Zero               | Both are equivalent under this ordering   |
+    | Positive integer   | `employee1` comes after `employee2`       |
+
+    - Important : The contract requires the correct sign, not specifically -1, 0, or 1.
+    - For example, compareTo() can return -5, 0, or 12.
+
+    2.2 Implementing Comparable :
+    - Let's make employee ID the natural ordering.
+
+                                                    import java.util.ArrayList;
+                                                    import java.util.Collections;
+                                                    import java.util.List;
+
+                                                    class Employee implements Comparable<Employee> {
+
+                                                        private final int id;
+                                                        private final String name;
+                                                        private final double salary;
+
+                                                        public Employee(int id, String name, double salary) {
+                                                            this.id = id;
+                                                            this.name = name;
+                                                            this.salary = salary;
+                                                        }
+
+                                                        public int getId() {
+                                                            return id;
+                                                        }
+
+                                                        public String getName() {
+                                                            return name;
+                                                        }
+
+                                                        public double getSalary() {
+                                                            return salary;
+                                                        }
+
+                                                        @Override
+                                                        public int compareTo(Employee other) {
+                                                            return Integer.compare(this.id, other.id);
+                                                        }
+
+                                                        @Override
+                                                        public String toString() {
+                                                            return "Employee{id=" + id + ", name='" + name + '\'' + ", salary=" + salary + '}';
+                                                        }
+                                                    }
+
+                                                    public class ComparableDemo {
+
+                                                        public static void main(String[] args) {
+
+                                                            List<Employee> employees = new ArrayList<>();
+
+                                                            employees.add(new Employee(103, "Amit", 80000));
+                                                            employees.add(new Employee(101, "Riya", 95000));
+                                                            employees.add(new Employee(102, "Rahul", 70000));
+
+                                                            Collections.sort(employees);
+
+                                                            employees.forEach(System.out::println);
+                                                        }
+                                                    }
+
+    - Expected output : 
+                        Employee{id=101, name='Riya', salary=95000.0}
+                        Employee{id=102, name='Rahul', salary=70000.0}
+                        Employee{id=103, name='Amit', salary=80000.0}
+    
+    - The objects are sorted by employee ID because compareTo() defines that ordering.
+
+    What happens internally ?
+    - When we call : Collections.sort(employees);
+    - Java sorts the list using the elements' natural ordering. Because Employee implements Comparable<Employee>, its compareTo() method supplies the comparison logic.
+    - We can also use : employees.sort(null);
+    - Passing null as the comparator requests natural ordering.
+
+    Why use Integer.compare() ?
+    - A tempting implementation is : return this.id - other.id;
+    - Avoid this pattern for general integer comparison because subtraction can overflow for extreme integer values.
+    - Prefer : return Integer.compare(this.id, other.id);
+    - It expresses the intent directly and avoids that overflow problem.
+
+##  Part 3 — Comparator: Defining Custom Ordering :
+    3.1 What is Comparator ?
+    - Comparator<T> is an interface in java.util that defines how two objects should be compared.
+    - Its main method is : int compare(T a, T b);
+    - Unlike Comparable, the comparison logic does not need to be implemented inside the class being sorted.
+    - For example, our Employee class has a natural ordering by ID. Suppose the requirements change :
+        - Today : sort by salary.
+        - Tomorrow : sort by name.
+        - Next week : sort by salary descending, then name ascending.
+    
+    - We can implement these rules using separate comparators.
+    - The key advantage : Multiple ordering strategies can coexist without modifying the Employee class.
+
+    3.2 Approach 1 — Using a Lambda :
+    - Java allows us to define a Comparator using a lambda expression.
+    - Sort by salary ascending : employees.sort((e1, e2) -> Double.compare(e1.getSalary(), e2.getSalary())); ***
+    - The lambda compares the salaries of two employees.
+    - If e1 has a lower salary, the result is negative, so e1 comes before e2.
+    - Sort by salary descending : employees.sort((e1, e2) -> Double.compare(e2.getSalary(), e1.getSalary())); ***
+    - Notice that we reverse the argument order.
+    - Sort by name alphabetically : employees.sort((e1, e2) -> e1.getName().compareTo(e2.getName())); ***
+    - Since String implements Comparable<String>, we can use its natural ordering.
+
+    Why can we pass a lambda to sort() ?
+    - The List.sort() method accepts a Comparator<? super E>.
+    - Comparator is a functional interface because it has one abstract method, compare(). A lambda expression can therefore provide its implementation.
+    
+
+    3.3 Approach 2 — Using Comparator Utility Methods :
+    - Java provides methods that make comparator code more readable.
+    - Sort by salary ascending : employees.sort(Comparator.comparingDouble(Employee::getSalary)); ***
+    - Sort by salary descending : employees.sort(Comparator.comparingDouble(Employee::getSalary).reversed()); ***
+    - Sort by name : employees.sort(Comparator.comparing(Employee::getName)); ***
+    - These approaches are generally preferable to writing custom comparison logic for simple fields.
+
+    What is Employee::getSalary ?
+    - This is a method reference.
+    - It is a concise way to express the same idea as : employee -> employee.getSalary()
+    - The Comparator.comparingDouble() method extracts a numeric value from each employee and compares those values.
+
+##  Part 4 — Comparator Chaining :
+    - This is particularly important for practical backend development and interviews.
+    - Consider this requirement : Sort employees by salary in descending order. If two employees have the same salary, sort them by name in ascending order.
+    - We can implement it as follows :
+                                        Comparator<Employee> employeeComparator = Comparator.comparingDouble(Employee::getSalary).reversed().thenComparing(Employee::getName);
+                                        employees.sort(employeeComparator);
+    A. How does this work ?
+    - Suppose the employees are :
+
+                                    | ID   | Name  | Salary   |
+                                    |------|-------|----------|
+                                    | 101  | Riya  | 95,000   |
+                                    | 102  | Amit  | 80,000   |
+                                    | 103  | Rahul | 80,000   |
+                                    | 104  | Zoya  | 70,000   |
+
+                                    **The sorted result is : **
+
+                                    | ID   | Name  | Salary   |
+                                    |------|-------|----------|
+                                    | 101  | Riya  | 95,000   |
+                                    | 102  | Amit  | 80,000   |
+                                    | 103  | Rahul | 80,000   |
+                                    | 104  | Zoya  | 70,000   |
+
+    - Employees with the same salary are ordered alphabetically.
+    - The comparison proceeds in this order :
+        1. Compare salary in descending order.
+        2. If salaries differ, use that result.
+        3. If salaries are equal, compare names in ascending order.
+
+    B. The thenComparing() principle :
+    - Comparator.comparing(Employee::getDepartment).thenComparing(Employee::getName).thenComparingInt(Employee::getId);
+    - This sorts by :
+                        1. Department.
+                        2. Name, when departments are equal.
+                        3. ID, when both department and name are equal.
+    
+    - Each subsequent comparison is used only when the preceding comparison considers the two objects equal.
+
+    C. A subtle point about reversed() :
+    - Consider : Comparator.comparingDouble(Employee::getSalary).reversed().thenComparing(Employee::getName);
+    - This reverses the salary comparator, not the entire final chained comparator.
+    - Therefore, salary is descending while name remains ascending.
+    - If we reverse the entire comparator after chaining, we reverse both ordering rules.
+
+##  Part 5 — Comparable vs. Comparator: Internal and Practical Differences :
+
+    5.1 Side-by-side implementation : 
+    - Comparable :
+                        class Employee implements Comparable<Employee> {
+                            private final int id;
+
+                            Employee(int id) {
+                                this.id = id;
+                            }
+
+                            @Override
+                            public int compareTo(Employee other) {
+                                return Integer.compare(this.id, other.id);
+                            }
+                        }
+
+    - Comparator : Comparator<Employee> byId = Comparator.comparingInt(Employee::getId);
+    - The first defines a natural ordering inside the class. The second defines an independent ordering strategy.
+
+    5.2 Which should we use ?
+
+    | Situation                                    | Recommended Approach                             |
+    |----------------------------------------------|--------------------------------------------------|
+    | A class has a meaningful default ordering    | `Comparable`                                     |
+    | Need multiple sorting rules                  | `Comparator`                                     |
+    | Cannot modify the class being sorted         | `Comparator`                                     |
+    | Need sorting by multiple fields              | `Comparator` with chaining                       |
+    | Natural ordering in a `TreeSet` or `TreeMap` | `Comparable`, or provide a `Comparator`          |
+    | Sort list differently in different contexts  | `Comparator`                                     |
+
+    - Practical recommendation : Use Comparable when a natural ordering is genuinely appropriate. Use Comparator for business-specific ordering requirements.
+    - Not every class needs a natural ordering. For example, an employee does not inherently have to be ordered by salary, name, or ID that depends on the application.
+
+##  Part 6 — Important SDE-2 Concepts :
+
+    6.1 Comparison equality is not necessarily object equality :
+    - Suppose two employees have different IDs but the same salary.
+    - Comparator<Employee> bySalary = Comparator.comparingDouble(Employee::getSalary);
+    - For these employees, bySalary.compare(e1, e2) returns 0 if their salaries are equal.
+    - This means they are equivalent under that comparator. It does not necessarily mean : e1.equals(e2) returns true
+    - This distinction becomes especially important when using sorted collections.
+
+    6.2 How do TreeSet and TreeMap use comparators ?
+    - A TreeSet or TreeMap uses natural ordering or a supplied comparator to organize its elements or keys.
+    - For example : Set<Employee> employees = new TreeSet<>(Comparator.comparingDouble(Employee::getSalary)); ***
+    - This set uses salary ordering.
+    - Important consequence : If the comparator returns 0 for two employees, TreeSet treats them as equivalent for set membership. It will not retain both as separate elements, even if their IDs differ and their equals() method would return false.
+    - For example, two employees with the same salary may collapse into a single entry in this TreeSet.
+    - If we want to retain employees with equal salaries, we add a tie-breaker.
+    - Example : Set<Employee> employees = new TreeSet<>(Comparator.comparingDouble(Employee::getSalary).thenComparingInt(Employee::getId));
+    - Now employees with different IDs can remain distinct even when their salaries match.
+    - For a TreeMap, the corresponding rule applies to keys : keys that compare as 0 are treated as equivalent for map-key purposes.
+    - Interview takeaway : A comparator used by a sorted set or map should generally be consistent with equals() when we want those collections to follow the general Set or Map equality semantics.
+    
+    6.3 The comparison contract :
+    - Both Comparable and Comparator have contracts that matter.
+    - For compareTo() and compare() :
+                                        - A negative result means the first object comes before the second.
+                                        - Zero means the objects are equivalent under that ordering.
+                                        - A positive result means the first object comes after the second.
+                                        - The ordering must be consistent and transitive.
+    
+    - For example, if A < B and B < C, then A < C must hold.
+    - An inconsistent comparator can produce unexpected sorting results and can cause sorted collections to behave incorrectly.
+
+##  Part 7 — Time Complexity :
+    - For an array-backed list, Java's object sorting methods typically use TimSort, with a worst-case time complexity of O(n log n).
+
+| Operation                       | Typical Complexity                                       |
+|---------------------------------|----------------------------------------------------------|
+| Sort a list using `Comparable`  | \(O(n \log n)\) worst case                               |
+| Sort a list using `Comparator`  | \(O(n \log n)\) worst case                               |
+| Compare two employee IDs        | \(O(1)\)                                                 |
+| Compare two strings             | Depends on the strings contents and common prefix length |
+| Insert into a `TreeSet`         | \(O(\log n)\)                                            |
+| Search in a `TreeSet`           | \(O(\log n)\)                                            |
+
+    - Comparable and Comparator themselves do not determine sorting complexity. The algo. used by the sorting method does.
+    - Also, expensive comparison logic can increase the actual runtime even when the sorting algorithm performs O(n log n) comparisons.
+
+##  Correction in the Understandings :
+    Q1. What happens if compareTo() violates transitivity ?
+    - Transitivity means that if A < B and B < C, then A < C must also hold.
+
+        If this contract is violated :
+        - The sorting order may become inconsistent.
+        - Sorting algorithms may produce unexpected results or, in some cases, throw an IllegalArgumentException.
+        - Sorted collections such as TreeSet and TreeMap may behave unpredictably because their internal structure relies on a consistent ordering.
+    - Interview takeaway : Comparison logic must define a consistent ordering, not merely work for individual pairs.
+
+    Q2. Why should ordering be consistent with equals()?
+    - The key issue is that TreeSet and TreeMap use comparison results to determine whether keys or elements are duplicates. They do not rely on equals() for this purpose.
+
+        Ideally, the following should agree:
+        - a.equals(b) returns true.
+        - The comparator returns 0 for a and b.
+        If they disagree, surprising behavior can occur.
+
+    - Example : Two distinct employees have the same salary but different IDs. A salary-only comparator returns 0, so a TreeSet considers them equivalent and retains only one—even though equals() might consider them different.
+    - Consistency with equals() is strongly recommended, although it is not strictly required by the Comparator contract.
+
+    
