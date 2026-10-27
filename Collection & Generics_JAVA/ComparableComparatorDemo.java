@@ -93,6 +93,5 @@ public class ComparableComparatorDemo {
         System.out.println("\nSize of the set is : "+employees2.size());
         employees2.forEach(System.out::println);
 
-
     }
 }

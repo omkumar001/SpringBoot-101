@@ -948,7 +948,7 @@
 
     6.2 How do TreeSet and TreeMap use comparators ?
     - A TreeSet or TreeMap uses natural ordering or a supplied comparator to organize its elements or keys.
-    - For example : Set<Employee> employees = new TreeSet<>(Comparator.comparingDouble(Employee::getSalary));
+    - For example : Set<Employee> employees = new TreeSet<>(Comparator.comparingDouble(Employee::getSalary)); ***
     - This set uses salary ordering.
     - Important consequence : If the comparator returns 0 for two employees, TreeSet treats them as equivalent for set membership. It will not retain both as separate elements, even if their IDs differ and their equals() method would return false.
     - For example, two employees with the same salary may collapse into a single entry in this TreeSet.
@@ -984,3 +984,153 @@
     - Comparable and Comparator themselves do not determine sorting complexity. The algo. used by the sorting method does.
     - Also, expensive comparison logic can increase the actual runtime even when the sorting algorithm performs O(n log n) comparisons.
 
+##  Correction in the Understandings :
+    Q1. What happens if compareTo() violates transitivity ?
+    - Transitivity means that if A < B and B < C, then A < C must also hold.
+
+        If this contract is violated :
+        - The sorting order may become inconsistent.
+        - Sorting algorithms may produce unexpected results or, in some cases, throw an IllegalArgumentException.
+        - Sorted collections such as TreeSet and TreeMap may behave unpredictably because their internal structure relies on a consistent ordering.
+    - Interview takeaway : Comparison logic must define a consistent ordering, not merely work for individual pairs.
+
+    Q2. Why should ordering be consistent with equals()?
+    - The key issue is that TreeSet and TreeMap use comparison results to determine whether keys or elements are duplicates. They do not rely on equals() for this purpose.
+
+        Ideally, the following should agree:
+        - a.equals(b) returns true.
+        - The comparator returns 0 for a and b.
+        If they disagree, surprising behavior can occur.
+
+    - Example : Two distinct employees have the same salary but different IDs. A salary-only comparator returns 0, so a TreeSet considers them equivalent and retains only one—even though equals() might consider them different.
+    - Consistency with equals() is strongly recommended, although it is not strictly required by the Comparator contract.
+
+------------------------------------------------------------------------------------------------------
+# Topic 04 — Generics & Wildcards
+------------------------------------------------------------------------------------------------------
+##  4.1 Why Do We Need Generics ?
+    - Let's start with a problem. Suppose we need a list of employee IDs.
+    - Without generics, we could write :
+                                            List employees = new ArrayList();
+                                            employees.add(101);
+                                            employees.add(102);
+                                            employees.add("Rahul");
+    
+    - This code compiles, even though the list is intended to contain employee IDs.
+    - When retrieving elements, we encounter another problem : Integer employeeId = (Integer) employees.get(0);
+    - We must explicitly cast the retrieved value. If we accidentally retrieve the "Rahul" element and cast it to Integer, Java throws a ClassCastException at runtime.
+    - The problem : 
+    - Raw collections introduce three major risks :
+    - Type safety : Objects of unintended types can enter the collection.
+    - Explicit casting : Retrieved elements often require casts.
+    - Runtime errors : Invalid casts may fail only when the code executes.
+
+    - The solution : Generics
+    - Example :
+                List<Integer> employeeIds = new ArrayList<>();
+
+                employeeIds.add(101);
+                employeeIds.add(102);
+
+                // Compile-time error:
+                // employeeIds.add("Rahul");
+
+                Integer employeeId = employeeIds.get(0);
+    
+    - The declaration List<Integer> tells the compiler that this list is intended to contain integers.
+    - Java checks that restriction at compile time, and retrieving an element does not require an explicit cast.
+    - Key takeaway : Generics allow classes, interfaces, and methods to work with specified types while preserving compile-time type safety.
+
+
+##  4.2 Understanding the Syntax :
+    - Consider this declaration : List<String> names = new ArrayList<>();
+    - Each part has a purpose :
+                                | Part          | Meaning                                                              |
+                                |---------------|----------------------------------------------------------------------|
+                                | `List`        | Generic interface                                                    |
+                                | `<String>`    | Type argument supplied to the interface                              |
+                                | `ArrayList<>` | Concrete implementation                                              |
+                                | `<>`          | Diamond operator. Java infers the type argument from the declaration |
+    
+    - The type parameter is commonly named T, but Java does not require that particular name.
+    - Common conventions include :
+                                    | Symbol | Convention               | Example                        |
+                                    |--------|--------------------------|--------------------------------|
+                                    | `T`    | Type                     | `Box<T>`                       |
+                                    | `E`    | Element                  | `List<E>`                      |
+                                    | `K`    | Key                      | `Map<K, V>`                    |
+                                    | `V`    | Value                    | `Map<K, V>`                    |
+                                    | `R`    | Result or return type    | Generic transformation methods |
+
+    - These are naming conventions, not reserved keywords.
+    - A crucial distinction :
+                                List<Integer> numbers = new ArrayList<>();
+                                List<String> names = new ArrayList<>();
+
+    - Although both use ArrayList, they represent different parameterized types at compile time.
+    - We cannot do this :
+                            List<Integer> numbers = new ArrayList<>();
+                            numbers = new ArrayList<String>(); // Compile-time error
+    
+    - The generic type argument constrains which objects the variable can reference.
+
+##  4.3 Generic Classes :
+    - A generic class allows us to define a class once and use it with different data types.
+
+    4.3.1 Without generics :
+    - Imagine creating a container that stores one value.
+    - Example :
+                class Box {
+                    private Object value;
+
+                    public void setValue(Object value) {
+                        this.value = value;
+                    }
+
+                    public Object getValue() {
+                        return value;
+                    }
+                }
+    - Usage :
+                Box box = new Box();
+                box.setValue("Java");
+                String language = (String) box.getValue();
+    
+    - The problem is that Object can hold any reference type. We must cast the result, and the compiler cannot guarantee that the value is a String.
+    
+    4.3.2 With generics :
+    - Example :
+                class Box<T> {
+                    private T value;
+
+                    public void setValue(T value) {
+                        this.value = value;
+                    }
+
+                    public T getValue() {
+                        return value;
+                    }
+                }
+    - Usage :
+                Box<String> languageBox = new Box<>();
+                languageBox.setValue("Java");
+
+                String language = languageBox.getValue();
+
+                Box<Integer> numberBox = new Box<>();
+                numberBox.setValue(100);
+    
+    4.3.3 How does this work ?
+    - When we declare : Box<String> languageBox = new Box<>();
+    - T represents String for that parameterized use of the class.
+    - Consequently, the compiler checks the following operations :
+                                                                    languageBox.setValue("Java"); // Valid
+                                                                    languageBox.setValue(100);    // Compile-time error
+
+    - The same class can be reused for multiple types without sacrificing type safety.
+
+    4.3.4 Practical backend application :
+    - Suppose we're building an API response wrapper for your Spring Boot application.
+    - We might want to return an employee, a list of employees, or a message using the same response structure.
+    - A generic wrapper makes this possible :
+    
