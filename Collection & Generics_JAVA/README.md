@@ -1518,7 +1518,48 @@
     - This pattern supports types that can be compared against their own type or an appropriate supertype.
     - We do not need to memorize this signature immediately. Focus on understanding why the type constraint exists.
 
-    
+##  Concepts to understand :
+    - Question A : Why does the method work for both combinations?
+    - Our answer : It works because the generic type T is used in both the source as well as the destination list which means it can accept any type.
+    - The important idea is that the compiler infers a suitable common type for T, while the wildcards allow the source and destination to have different concrete element types.
+    - For example :
+
+| Source          | Destination      | Inferred T  |
+|------------------|------------------|------------|
+| `List<Integer>`  | `List<Number>`  | `Number`    |
+| `List<String>`   | `List<Object>`  | `Object`    |
+
+    - The method does not require the source and destination to have identical element types.
+
+    - Question B : Why is this more flexible than accepting List<T> for both parameters?
+    - Our answer correctly mentions wildcards and PECS, but it does not explain the limitation of List<T>.
+    - Consider this alternative :
+                                    public static <T> void copy(
+                                            List<T> source,
+                                            List<T> destination) {
+
+                                        destination.addAll(source);
+                                    }
+
+    - This signature requires both parameters to be compatible with the same exact List<T> element type.
+    - Java generics are invariant. Therefore :
+                                                List<Integer> integers = List.of(1, 2, 3);
+                                                List<Number> numbers = new ArrayList<>();
+
+                                                // Does not compile:
+                                                copy(integers, numbers);
+
+    - Even though Integer extends Number, List<Integer> is not a subtype of List<Number>.
+    - The wildcard-based version solves this problem by allowing the source to produce values compatible with T and the destination to consume those values.
+    - That is the central advantage of our implementation.
+
+##  Concepts to Revise Before Moving On :
+    - Prioritize these four areas :
+        1. Wildcard read/write restrictions : Understand exactly what can be added to and retrieved from List<? extends T> and List<? super T>.
+        2. Type inference : Explain how Java selects T in generic method calls.
+        3. Invariance : Understand why inheritance between element types does not imply inheritance between parameterized collection types.
+        4. Type erasure : Distinguish compile-time generic type checking from runtime class information.
+
 
                                                                             
 

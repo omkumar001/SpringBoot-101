@@ -1008,7 +1008,7 @@
 ------------------------------------------------------------------------------------------------------
 # Topic 04 — Generics & Wildcards
 ------------------------------------------------------------------------------------------------------
-##  4.1 Why Do We Need Generics ?
+##  1 Why Do We Need Generics ?
     - Let's start with a problem. Suppose we need a list of employee IDs.
     - Without generics, we could write :
                                             List employees = new ArrayList();
@@ -1042,7 +1042,7 @@
     - Key takeaway : Generics allow classes, interfaces, and methods to work with specified types while preserving compile-time type safety.
 
 
-##  4.2 Understanding the Syntax :
+##  2 Understanding the Syntax :
     - Consider this declaration : List<String> names = new ArrayList<>();
     - Each part has a purpose :
                                 | Part          | Meaning                                                              |
@@ -1074,10 +1074,10 @@
     
     - The generic type argument constrains which objects the variable can reference.
 
-##  4.3 Generic Classes :
+##  3 Generic Classes :
     - A generic class allows us to define a class once and use it with different data types.
 
-    4.3.1 Without generics :
+    3.1 Without generics :
     - Imagine creating a container that stores one value.
     - Example :
                 class Box {
@@ -1098,7 +1098,7 @@
     
     - The problem is that Object can hold any reference type. We must cast the result, and the compiler cannot guarantee that the value is a String.
     
-    4.3.2 With generics :
+    3.2 With generics :
     - Example :
                 class Box<T> {
                     private T value;
@@ -1120,7 +1120,7 @@
                 Box<Integer> numberBox = new Box<>();
                 numberBox.setValue(100);
     
-    4.3.3 How does this work ?
+    3.3 How does this work ?
     - When we declare : Box<String> languageBox = new Box<>();
     - T represents String for that parameterized use of the class.
     - Consequently, the compiler checks the following operations :
@@ -1129,8 +1129,396 @@
 
     - The same class can be reused for multiple types without sacrificing type safety.
 
-    4.3.4 Practical backend application :
+    3.4 Practical backend application :
     - Suppose we're building an API response wrapper for your Spring Boot application.
     - We might want to return an employee, a list of employees, or a message using the same response structure.
-    - A generic wrapper makes this possible :
+    - A generic wrapper makes this possible : 
+                                                class ApiResponse<T> {
+                                                    private final boolean success;
+                                                    private final T data;
+                                                    private final String message;
+
+                                                    public ApiResponse(boolean success, T data, String message) {
+                                                        this.success = success;
+                                                        this.data = data;
+                                                        this.message = message;
+                                                    }
+
+                                                    public boolean isSuccess() {
+                                                        return success;
+                                                    }
+
+                                                    public T getData() {
+                                                        return data;
+                                                    }
+
+                                                    public String getMessage() {
+                                                        return message;
+                                                    }
+                                                }
+
+    - We could use it as follows :
+                                        ApiResponse<String> messageResponse = new ApiResponse<>(true, "Employee created", "Success");
+                                        ApiResponse<Integer> idResponse = new ApiResponse<>(true, 101, "Employee ID");
+                                        ApiResponse<List<String>> namesResponse = new ApiResponse<>(true, List.of("Rahul", "Priya"), "Success");
+
+    - Design insight : Generics allow one reusable abstraction to represent multiple payload types while preserving type information at compile time.
+
+##  4 Generic Methods :
+    - A generic method declares its own type parameter. It does not require the enclosing class to be generic.
+    - For example :
+                    public static <T> void printValue(T value) {
+                        System.out.println(value);
+                    }
     
+    - Usage :
+                printValue("Java");
+                printValue(100);
+                printValue(25.5);
+    
+    - Java infers the appropriate type argument from each invocation.
+
+    4.1 Understand the syntax :
+    - public static <T> void printValue(T value)
+
+        - public : Access modifier.
+        - static : The method belongs to the class.
+        - <T> : Declares a method-level type parameter.
+        - void : Return type.
+        - T value : The parameter uses the declared type parameter.
+        - The <T> declaration appears before the return type.
+    
+    4.2 A generic method returning a value :
+                                            public static <T> T getFirst(List<T> items) {
+                                                return items.get(0);
+                                            }
+    - Usage :
+                String firstName = getFirst(List.of("Rahul", "Priya"));
+                Integer firstNumber = getFirst(List.of(10, 20, 30));
+
+    - The return type follows the list's element type.
+
+    4.3 Generic class vs. generic method :
+    
+| Generic Class                                      | Generic Method                                           |
+|----------------------------------------------------|----------------------------------------------------------|
+| Declares a type parameter at class level           | Declares a type parameter at method level                |
+| Example: `class Box<T>`                            | Example: `<T> T getFirst(List<T> items)`                 |
+| Type param. avail. across class's instance members | Type parameter avail. within method's signature and body |
+
+    - A class can be generic, a method can be generic, or both can be generic.
+
+##  5. Bounded Type Parameters :
+    - Sometimes, allowing every possible type is too permissive.
+    - Suppose we want a method that calculates the sum of two numbers.
+    - This will not compile :
+                                public static <T> T add(T first, T second) {
+                                    return first + second;
+                                }
+    - Why ?
+    - The compiler knows that T is some type, but it cannot assume that every possible type supports addition.
+    - We need to restrict the allowed types.
+
+    5.1 Upper-bounded type parameters :
+    
+    public static <T extends Number> double sum(T first, T second) {
+        return first.doubleValue() + second.doubleValue();
+    }
+
+    - Usage :
+                System.out.println(sum(10, 20));
+                System.out.println(sum(10.5, 20.5));
+
+    - Here, T extends Number means that T must be Number or a subtype of Number.
+    - Because Number defines doubleValue(), the compiler allows the method to invoke it on values of type T.
+    - Examples of valid type arguments include Integer, Double, and Long.
+    - String is not valid because it does not extend Number.
+    - Important : In Java generics, extends is used for both class inheritance and interface implementation constraints.
+    - For example : <T extends Comparable<T>> ***
+    - This restricts T to types that implement Comparable<T>.
+
+    5.2 Multiple bounds :
+    - A type parameter can have multiple bounds : <T extends Number & Comparable<T>>
+    - This means that T must extend Number and implement Comparable<T>.
+    - When combining a class and interfaces, the class bound must appear first.
+
+##  6. Wildcards: The Core Concept :
+    - Now we reach one of the most important parts of this lesson.
+    - Suppose we have : List<Integer> integers = List.of(10, 20, 30);
+    - Can you pass this list to a method expecting List<Number> ?
+    
+    public static void processNumbers(List<Number> numbers) {
+        // Process numbers
+    }
+
+    // Does not compile:
+    processNumbers(integers);
+
+    - No. List<Integer> is not a subtype of List<Number>.
+    - This is true even though Integer is a subtype of Number.
+    
+    6.1 Why does Java impose this restriction ?
+    - Imagine Java allowed the assignment :
+                                                List<Integer> integers = new ArrayList<>();
+
+                                                // Hypothetically allowed, but actually invalid:
+                                                List<Number> numbers = integers;
+
+                                                numbers.add(3.14);
+    
+    - The original list would now contain a Double, even though it is supposed to contain only integers.
+    - Java prevents this situation by making generic types invariant.
+
+    6.2 The solution - Wildcards :
+    - Wildcards let us express a range of acceptable generic types.
+    - Let's examine each one.
+    - There are three main forms :
+
+| Wildcard             | Meaning                                                                |
+|----------------------|------------------------------------------------------------------------|
+| `<?>`                | A list or other parameterized type with some unknown type argument     |
+| `<? extends Number>` | A type argument that is `Number` or a subtype of `Number`              |
+| `<? super Integer>`  | A type argument that is `Integer` or a supertype of `Integer`          |
+
+##  7. Unbounded Wildcard : <?>
+    - Consider :
+                    public static void printElements(List<?> items) {
+                        for (Object item : items) {
+                            System.out.println(item);
+                        }
+                    }
+    
+    - This method accepts lists of different element types :
+                                                                printElements(List.of(1, 2, 3));
+                                                                printElements(List.of("Java", "Spring"));
+                                                                printElements(List.of(10.5, 20.5));
+    
+    - The method does not need to know the list's exact element type. It only needs to read and print the elements.
+
+    7.1 What can you do with List<?> ?
+    - We can :
+                - Read elements as Object.
+                - Iterate through the list.
+                - Check its size.
+                - Perform operations that do not require knowing the element type.
+    
+    - We generally cannot add a non-null value :
+                                                    public static void process(List<?> items) {
+                                                        // Does not compile:
+                                                        // items.add("Java");
+                                                    }
+    
+    - The actual list might be a List<Integer>, List<String>, or another type. The compiler cannot establish that "Java" is safe for all possibilities.
+    - Use <?> when we need to work with a generic structure without depending on its element type.
+
+##  8. Upper-Bounded Wildcard : <? extends T>
+    - Suppose we need a method that accepts a list of numbers and calculates their sum.
+    - We want to support :
+                            - List<Integer>
+                            - List<Double>
+                            - List<Long>
+    
+    - Instead of writing separate methods, we use :
+                                                    public static double sumNumbers(List<? extends Number> numbers) {
+                                                        double sum = 0;
+
+                                                        for (Number number : numbers) {
+                                                            sum += number.doubleValue();
+                                                        }
+
+                                                        return sum;
+                                                    }
+    
+    - Usage :
+                System.out.println(sumNumbers(List.of(1, 2, 3)));
+                System.out.println(sumNumbers(List.of(1.5, 2.5, 3.5)));
+    
+    - The wildcard allows the method to accept lists whose element type is Number or a subtype of Number.
+    
+    8.1 Why is reading allowed ?
+    - Regardless of the actual type argument, every element can safely be treated as a Number.
+    - Therefore : Number number = numbers.get(0); is valid.
+    
+    8.2 Why is adding restricted ?
+    - Consider :
+                    public static void process(List<? extends Number> numbers) {
+                        // Does not compile:
+                        // numbers.add(10);
+                    }
+
+    - The list could be a List<Double>. Adding an Integer would violate that list's element-type restriction.
+    - We can read elements as Number, but we cannot safely add arbitrary Number instances.
+    - Important nuance : An upper-bounded wildcard is useful when you want to consume values from a collection of an unknown subtype.
+    - This is the source of the extends half of the PECS rule, which we'll cover shortly.
+
+##  9. Lower-Bounded Wildcard : <? super T>
+    - Now consider a method that adds integers to a list.
+    - We want it to work with :
+                                - List<Integer>
+                                - List<Number>
+                                - List<Object>
+    - We can write :
+                        public static void addIntegers(List<? super Integer> numbers) {
+                            numbers.add(10);
+                            numbers.add(20);
+                            numbers.add(30);
+                        }
+    
+    - All three lists can safely accept an Integer.
+    
+    9.1 Why does this work ?
+    - Integer extends Number, and Number extends Object.
+    - Every Integer is therefore also a valid Number and Object.
+    - The compiler allows us to add an Integer to a list whose element type is Integer, Number, or Object.
+    
+    9.2 What can you read ?
+    - Example :
+                public static void process(List<? super Integer> numbers) {
+                    Object value = numbers.get(0);
+                }
+    
+    - The compiler only guarantees that a retrieved element can be treated as an Object.
+    - The actual element type might be Object, Number, or Integer. We cannot safely assume that the retrieved element is an Integer.
+    - Use <? super T> when we need to insert values of type T into a collection.
+
+##  10. The PECS Principle :
+    - This is the most important rule to remember when working with wildcards.
+    - PECS = Producer Extends, Consumer Super.
+    - It helps us choose between extends and super.
+
+    10.1 Producer Extends :
+    - Use ? extends T when a collection produces values that our code wants to read as T.
+    - Example :
+                public static double calculateTotal(List<? extends Number> numbers) {
+                    double total = 0;
+
+                    for (Number number : numbers) {
+                        total += number.doubleValue();
+                    }
+
+                    return total;
+                }
+    
+    - The list supplies numbers to the method.
+    - We can read those numbers safely as Number, but we cannot add arbitrary numbers to the list.
+
+    10.2 Consumer Super :
+    - Use ? super T when a collection consumes values that our code wants to insert.
+    - Example :
+                public static void copyIntegers(List<? extends Integer> source, List<? super Integer> destination) {
+                    for (Integer number : source) {
+                        destination.add(number);
+                    }
+                }
+    
+    - Here : 
+                - source produces integers.
+                - destination consumes integers.
+    
+    - The source could be a list of Integer or a subtype of Integer—although Integer is final, so there are no such subtypes in this particular example.
+    - The destination could be a List<Integer>, List<Number>, or List<Object>.
+    - For a more general copy operation, Java's Collections.copy() uses the same principle.
+
+    10.3 PECS reference table :
+                                | Requirement                               | Prefer       |
+                                |-------------------------------------------|--------------|
+                                | Read values of type `T` from a collection | `? extends T`|
+                                | Add values of type `T` to a collection    | `? super T`  |
+                                | Both read and write the exact same type   | `List<T>`    |
+                                | Work without depending on  element type   | `List<?>`    |
+
+    - Important : PECS is a design guideline, not an absolute restriction. For example, we can add null to many collections with an extends wildcard, but we cannot safely add an arbitrary non-null value of type T.
+
+##  11. Understanding Type Erasure :
+    - Generics are primarily a compile-time feature in Java.
+    - Java uses type erasure to implement most generic types. Broadly, the compiler removes or replaces generic type information as it translates generic code into bytecode, inserting necessary casts and enforcing type constraints.
+    - Consider :
+                    List<String> names = new ArrayList<>();
+                    names.add("Rahul");
+                    String name = names.get(0);
+    
+    - Conceptually, the generated bytecode uses a collection that stores objects and casts the retrieved value to String.
+    - We generally cannot determine at runtime whether a collection variable was declared as List<String> or List<Integer> using ordinary instanceof checks.
+    - For example, this is invalid :
+                                        // Invalid :
+                                        if (names instanceof List<String>) {
+                                            // ...
+                                        }
+    But this is valid :
+                            if (names instanceof List<?>) {
+                                // ...
+                            }
+    
+    - The runtime can check whether an object is a List, but it cannot ordinarily check the generic type argument in that way.
+
+    11.1 Common restrictions caused by type erasure :
+    
+    A. We cannot instantiate a type parameter directly :
+    - The runtime does not have the necessary concrete type information to instantiate T this way.
+    - Example :
+                    class Box<T> {
+                        // Invalid:
+                        // T value = new T();
+                    }
+    
+    B. We cannot create generic arrays directly :
+    - Example : List<String>[] lists = new List<String>[10]; // Invalid
+    - Generic arrays are restricted because arrays retain their component type at runtime, while generic type arguments are generally erased.
+
+    C. We cannot overload methods solely by their generic type arguments :
+    - For example, these two methods cannot coexist :
+                                                        // Invalid overload pair :
+                                                        void process(List<String> values) { }
+                                                        void process(List<Integer> values) { }
+    
+    - After type erasure, both have the same erased parameter type : List.
+
+    11.2 Why this matters :
+    - Type erasure explains why ?
+        - Generic type arguments are not generally available at runtime.
+        - Some generic declarations are prohibited.
+        - Java's generic type system is enforced primarily by the compiler.
+
+    - For now, understand the concept and the practical restrictions. We do not need to memorize every bytecode transformation.
+
+##  12. Common Mistakes to Avoid :
+
+| Mistake                                                             | Correct Understanding                                                   |
+|---------------------------------------------------------------------|-------------------------------------------------------------------------|
+| Assuming `List<Integer>` is a subtype of `List<Number>`             | Generic types are invariant in Java.                                    |
+| Assuming `List<? extends Number>` accepts arbitrary `Number` values | We cannot safely add arbitrary non-null numbers to it.                  |
+| Assuming `List<? super Integer>` returns `Integer` from `get()`     | The retrieved value is only guaranteed to be an `Object`.               |
+| Using raw types unnecessarily                                       | Prefer parameterized types such as `List<String>`.                      |
+| Using `<?>` when you need to add elements                           | Choose a suitable type parameter or lower-bounded wildcard.             |
+| Thinking `extends` applies only to classes                          | It can also constrain a type parameter to implement an interface.       |
+| Thinking generics provide full runtime type information             | Type erasure removes most generic type information at runtime.          |
+
+##  13. Practical Applications in Spring Boot :
+    - Generics appear throughout Java backend development.
+
+    13.1 API response wrappers :
+    - One reusable class can represent different response payloads.
+    - Example :
+                    ApiResponse<Employee> response;
+                    ApiResponse<List<Employee>> responses;
+    
+    13.2 Repositories :
+    - Spring Data repository interfaces use type parameters to describe the entity and its ID type.
+    - For example, a repository for an Employee entity with a Long ID can declare those types explicitly.
+
+    13.3 Generic utility methods :
+    - We can write reusable methods for :
+        - Selecting an element from a collection.
+        - Transforming collections.
+        - Copying data between compatible collections.
+        - Processing objects that implement a common interface.
+    
+    13.4 Bounded generic APIs :
+    - A method that operates on comparable values can use : <T extends Comparable<? super T>>
+    - This pattern supports types that can be compared against their own type or an appropriate supertype.
+    - We do not need to memorize this signature immediately. Focus on understanding why the type constraint exists.
+
+    
+
+                                                                            
+
