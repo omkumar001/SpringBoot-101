@@ -1518,7 +1518,302 @@
     - This pattern supports types that can be compared against their own type or an appropriate supertype.
     - We do not need to memorize this signature immediately. Focus on understanding why the type constraint exists.
 
+##  Concepts to understand :
+    - Question A : Why does the method work for both combinations?
+    - Our answer : It works because the generic type T is used in both the source as well as the destination list which means it can accept any type.
+    - The important idea is that the compiler infers a suitable common type for T, while the wildcards allow the source and destination to have different concrete element types.
+    - For example :
+
+| Source          | Destination      | Inferred T  |
+|------------------|------------------|------------|
+| `List<Integer>`  | `List<Number>`  | `Number`    |
+| `List<String>`   | `List<Object>`  | `Object`    |
+
+    - The method does not require the source and destination to have identical element types.
+
+    - Question B : Why is this more flexible than accepting List<T> for both parameters?
+    - Our answer correctly mentions wildcards and PECS, but it does not explain the limitation of List<T>.
+    - Consider this alternative :
+                                    public static <T> void copy(
+                                            List<T> source,
+                                            List<T> destination) {
+
+                                        destination.addAll(source);
+                                    }
+
+    - This signature requires both parameters to be compatible with the same exact List<T> element type.
+    - Java generics are invariant. Therefore :
+                                                List<Integer> integers = List.of(1, 2, 3);
+                                                List<Number> numbers = new ArrayList<>();
+
+                                                // Does not compile:
+                                                copy(integers, numbers);
+
+    - Even though Integer extends Number, List<Integer> is not a subtype of List<Number>.
+    - The wildcard-based version solves this problem by allowing the source to produce values compatible with T and the destination to consume those values.
+    - That is the central advantage of our implementation.
+
+##  Concepts to Revise Before Moving On :
+    - Prioritize these four areas :
+        1. Wildcard read/write restrictions : Understand exactly what can be added to and retrieved from List<? extends T> and List<? super T>.
+        2. Type inference : Explain how Java selects T in generic method calls.
+        3. Invariance : Understand why inheritance between element types does not imply inheritance between parameterized collection types.
+        4. Type erasure : Distinguish compile-time generic type checking from runtime class information.
+
+------------------------------------------------------------------------------------------------------
+# Topic 04 — Lambdas + Streams + Optionals
+------------------------------------------------------------------------------------------------------
+##  Phase 1 — Understand the Big Picture :
+##  1. Why Do We Need These Three Features Together ?
+    - Suppose we have an employee management system containing thousands of employees.
+    - We need to :
+                    - Find employees belonging to the Engineering department.
+                    - Filter employees earning more than ₹15 lakh.
+                    - Sort them by salary.
+                    - Extract their names.
+                    - Find the highest-paid employee.
+                    - Handle the case where no matching employee exists.
+
+    - Java provides three complementary features for these operations.
+
+| Feature   | Main Responsibility                              | Example                                |
+|-----------|--------------------------------------------------|----------------------------------------|
+| Lambdas   | Express behavior concisely                       | `e -> e.getSalary() > 1500000`         |
+| Streams   | Process sequences of data through operations     | `employees.stream().filter(...)`       |
+| Optionals | Represent a value that may or may not be present | `Optional<Employee>`                   |      
+
+    - The important relationship is : Lambdas define the operations, Streams organize and execute data-processing pipelines and Optionals help represent potentially missing results.
+    - Let's understand this through a single example.
+
+##  2. Our Common Example : Employee Management
+    - Assume the following employee model :
+                                                class Employee {
+                                                    private final int id;
+                                                    private final String name;
+                                                    private final String department;
+                                                    private final double salary;
+
+                                                    public Employee(int id, String name, String department, double salary) {
+                                                        this.id = id;
+                                                        this.name = name;
+                                                        this.department = department;
+                                                        this.salary = salary;
+                                                    }
+
+                                                    public int getId() {
+                                                        return id;
+                                                    }
+
+                                                    public String getName() {
+                                                        return name;
+                                                    }
+
+                                                    public String getDepartment() {
+                                                        return department;
+                                                    }
+
+                                                    public double getSalary() {
+                                                        return salary;
+                                                    }
+
+                                                    @Override
+                                                    public String toString() {
+                                                        return name + " - " + department + " - " + salary;
+                                                    }
+                                                }
     
+    - Now imagine we have a collection of employees :
+                                                        List<Employee> employees = List.of(
+                                                            new Employee(1, "Aman", "Engineering", 1800000),
+                                                            new Employee(2, "Priya", "HR", 1200000),
+                                                            new Employee(3, "Rahul", "Engineering", 2200000),
+                                                            new Employee(4, "Neha", "Engineering", 1600000),
+                                                            new Employee(5, "Vikram", "Finance", 1400000)
+                                                        );
 
-                                                                            
+    - We will use this same collection throughout the lesson.
 
+##  Phase 2 — Lambdas, Streams, and Optionals in Action :
+##  3. Lambdas : Expressing Behavior
+    - Consider this requirement : Find employees whose salary exceeds ₹15 lakh.
+    - Traditionally, we could write :
+                                        for (Employee employee : employees) {
+                                            if (employee.getSalary() > 1500000) {
+                                                System.out.println(employee);
+                                            }
+                                        }
+    - This works perfectly well.
+    - However, Java also allows us to express the condition as a function-like expression : employee -> employee.getSalary() > 1500000
+    - This is a lambda expression.
+
+    3.1 Understanding the syntax :
+    - employee -> employee.getSalary() > 1500000
+
+| Component                        | Meaning                                   |
+|----------------------------------|-------------------------------------------|
+| `employee`                       | Input parameter                           |
+| `->`                             | Separates the parameter from the operation|
+| `employee.getSalary() > 1500000` | Expression evaluated for that employee    |
+
+    - Because this expression returns a boolean, it can represent a condition.
+    - Another example : employee -> employee.getName()
+    - This takes an employee and returns their name.
+    - Notice the difference :
+                                - The first lambda produces a boolean.
+                                - The second lambda produces a String.
+
+    - Lambdas can represent different kinds of behavior depending on the functional interface expected by the receiving method.
+    
+    3.2 What is a functional interface ?
+    - A functional interface is an interface with exactly one abstract method.
+    - Java provides several commonly used functional interfaces in java.util.function.
+    
+| Interface        | Abstract Method           | Purpose                |
+|------------------|---------------------------|------------------------|
+| `Predicate<T>`   | `boolean test(T value)`   | Tests a condition      |
+| `Function<T, R>` | `R apply(T value)`        | Transforms a value     |
+| `Consumer<T>`    | `void accept(T value)`    | Performs an operation  |
+| `Supplier<T>`    | `T get()`                 | Supplies a value       |
+
+    - For example : Predicate<Employee> highEarner = employee -> employee.getSalary() > 1500000;
+    - Here, Predicate<Employee> represents a condition applied to an employee.
+    - We can use it like this : System.out.println(highEarner.test(employees.get(0)));
+    - The result is true because Aman's salary exceeds ₹15 lakh.
+    - Key concept : A lambda does not exist independently of its expected target type. The functional interface determines how Java interprets its parameters and return value.
+
+##  4. Streams : Processing Data Through a Pipeline
+    - Now let's apply that lambda to our employee collection.
+    - employees.stream().filter(employee -> employee.getSalary() > 1500000).forEach(System.out::println);
+    - This is a Stream pipeline. Let's break it down.
+    
+    Step 1 : Create the Stream
+    - employees.stream()
+    - This creates a Stream over the employee collection.
+    - A Stream is not another collection that stores a separate copy of the employees. It provides an abstraction for processing a sequence of elements.
+    
+    Step 2 : Filter the employees
+    - .filter(employee -> employee.getSalary() > 1500000)
+    - The filter() operation retains elements satisfying the predicate.
+    - Our qualifying employees are :
+                                        - Aman — ₹18 lakh
+                                        - Rahul — ₹22 lakh
+                                        - Neha — ₹16 lakh
+    
+    Step 3 : Process the results
+    - .forEach(System.out::println);
+    - forEach() performs an operation on each resulting element.
+    - System.out::println is a method reference. It is a concise way to refer to an existing method where a compatible functional interface is expected.
+    - It serves a similar purpose to : employee -> System.out.println(employee)
+
+    4.1 Intermediate vs. terminal operations :
+    - This distinction is essential for understanding Streams.
+
+| Operation     | Category      | Purpose                                   |
+|---------------|---------------|-------------------------------------------|
+| `filter()`    | Intermediate  | Retains matching elements                 |
+| `map()`       | Intermediate  | Transforms elements                       |
+| `sorted()`    | Intermediate  | Sorts elements                            |
+| `distinct()`  | Intermediate  | Removes duplicates                        |
+| `limit()`     | Intermediate  | Limits the number of elements             |
+| `forEach()`   | Terminal      | Performs an action on the elements        |
+| `collect()`   | Terminal      | Gathers results                           |
+| `toList()`    | Terminal      | Produces a list                           |
+| `count()`     | Terminal      | Counts the elements                       |
+| `findFirst()` | Terminal      | Returns first element as an `Optional`    |
+
+    - Intermediate operations are generally lazy : they describe processing that happens when a terminal operation initiates the pipeline.
+    - For example : employees.stream().filter(employee -> employee.getSalary() > 1500000);
+    - This does not, by itself, execute the filtering and produce a result. The pipeline needs a terminal operation.
+    - Adding : .count(); triggers processing and returns the number of qualifying employees.
+    
+    4.2 Transforming data with map() :
+    - Suppose we want only the names of employees earning more than ₹15 lakh.
+    - Example : List<String> names = employees.stream().filter(employee -> employee.getSalary() > 1500000).map(Employee::getName).toList();
+    - Result : [Aman, Rahul, Neha]
+    - What happened ?
+                        1. stream() created a processing pipeline.
+                        2. filter() retained employees earning more than ₹15 lakh.
+                        3. map() transformed each employee into their name.
+                        4. toList() collected the names into a list.
+    
+    - Notice that the type changes as the pipeline progresses :
+                                                                     Stream<Employee>
+                                                                            |
+                                                                            | filter()
+                                                                            v
+                                                                     Stream<Employee>
+                                                                            |
+                                                                            | map(Employee::getName)
+                                                                            v
+                                                                      Stream<String>
+                                                                            |
+                                                                            | toList()
+                                                                            v
+                                                                       List<String>
+    
+    - This is one of the most important Stream concepts : the output type of one operation becomes the input type of the next operation.
+
+##  5. Optionals : Handling Potentially Missing Results
+    - Now suppose we want to find the first Engineering employee earning more than ₹25 lakh.
+    - Example : Optional<Employee> employee = employees.stream().filter(e -> e.getDepartment().equals("Engineering")).filter(e -> e.getSalary() > 2500000).findFirst();
+    - No employee satisfies both conditions.
+    - What should the method return ?
+    - Returning null is one possibility, but it forces callers to remember to perform null checks.
+    - Instead, findFirst() returns an Optional<Employee>.
+    - An Optional<Employee> represents either :
+                                                - A present Employee.
+                                                - An empty result.
+    5.1 Checking the result :
+    - Example :
+                    if (employee.isPresent()) {
+                        System.out.println(employee.get());
+                    } else {
+                        System.out.println("No matching employee found");
+                    }
+    
+    - This works, but Java offers a more concise approach : employee.ifPresentOrElse(System.out::println,() -> System.out.println("No matching employee found"));
+    - The first lambda handles a present value; the second handles an empty result.
+    - Here, all three features work together :
+                                                - Stream : Searches through employees.
+                                                - Lambdas : Express the filtering conditions and actions.
+                                                - Optional : Represents the possibility that no employee matches.
+
+    5.2 Other useful Optional operations :
+
+| Operation            | Behavior                                          |
+|----------------------|---------------------------------------------------|
+| `isPresent()`        | Checks whether a value exists                     |
+| `ifPresent(action)`  | Performs an action if a value exists              |
+| `orElse(value)`      | Returns the value or a fallback                   |
+| `orElseGet(supplier)`| Returns the value or lazily obtains a fallback    |
+| `orElseThrow()`      | Returns the value or throws an exception          |
+| `map(function)`      | Transforms the contained value if present         |
+| `filter(predicate)`  | Retains the value if it satisfies a condition     |
+
+    - For example : String name = employee.map(Employee::getName).orElse("Employee not found");
+    - This extracts the employee's name if an employee exists. Otherwise, it returns the fallback string.
+    - Important : Optional does not automatically eliminate every null-related problem. It is primarily useful for explicitly representing optional return values. Calling get() on an empty Optional throws an exception, so it should not be used without establishing that a value is present.
+
+##  Phase 3 — A Complete Integrated Example :
+    - Let's combine everything into a single pipeline.
+    - Requirement : Find the name of the highest-paid Engineering employee earning more than ₹15 lakh. If no employee qualifies, return "No matching employee".
+    - Implementation :
+                        String result = employees.stream().filter(e -> e.getDepartment().equals("Engineering")).filter(e -> e.getSalary() > 1500000)
+                                        .sorted((e1, e2) -> Double.compare( e2.getSalary(), e1.getSalary())).map(Employee::getName).findFirst()
+                                        .orElse("No matching employee");
+                        System.out.println(result);
+    - Output : Rahul
+
+    A. Trace the pipeline :
+                                | Stage              | Result                          |
+                                |--------------------|---------------------------------|
+                                | Original collection| Five employees                  |
+                                | First filter       | Three Engineering employees     |
+                                | Second filter      | Aman, Rahul, Neha               |
+                                | Sorting            | Rahul, Neha, Aman               |
+                                | `map()`            | Rahul, Aman, Neha as strings    |
+                                | `findFirst()`      | `Optional` containing `"Rahul"` |
+                                | `orElse()`         | `"Rahul"`                       |
+
+    - This example demonstrates the intended learning approach : the three features are not isolated. They form a natural workflow for processing data and handling missing results.
+    - One further detail : sorted() is an intermediate operation that generally must process all elements reaching it before it can emit the sorted sequence. By contrast, findFirst() is a short-circuiting terminal operation, although sorting may require processing the entire filtered input first.
