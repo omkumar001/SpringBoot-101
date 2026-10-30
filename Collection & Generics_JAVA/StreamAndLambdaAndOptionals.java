@@ -1,5 +1,8 @@
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 class Employee4 {
     private final int id;
@@ -55,5 +58,33 @@ public class StreamAndLambdaAndOptionals {
         
         String employee4 = employee3.map(Employee4::getName).orElse("No matching employee found");
         System.out.println(employee4);
+
+        // Exercise 2 — Sorting, Aggregation and Optional Transformations
+        List<Employee4> employeesList3 = employees.stream().filter(e -> e.getDepartment().equals("Engineering")).sorted((e1, e2) -> Double.compare(e2.getSalary(), e1.getSalary())).toList();
+        System.out.println(employeesList3);
+
+        double averageSalary = employees.stream().filter(e -> e.getDepartment().equals("Engineering")).mapToDouble(Employee4::getSalary).average().orElse(0.0);
+        System.out.println(averageSalary);
+
+        Optional<Employee4> higestPaidEngineer = employees.stream().filter(e -> e.getDepartment().equals("Engineering")).max(Comparator.comparingDouble(Employee4::getSalary));
+        System.out.println(higestPaidEngineer);
+
+        String higestPaidEngineerName = higestPaidEngineer.map(Employee4::getName).orElse("No Employee Found !!");
+        System.out.println(higestPaidEngineerName);
+
+        // Exercise 3 — Grouping, Collectors & flatMap()
+        Map<String,List<Employee4>>  employeesByDepartment = employees.stream().collect(Collectors.groupingBy(Employee4::getDepartment));
+        System.out.println(employeesByDepartment);
+
+        Map<String,Double> avergaeSalaryPerDepartment = employees.stream().collect(Collectors.groupingBy(Employee4::getDepartment,Collectors.averagingDouble(Employee4::getSalary)));
+        System.out.println(avergaeSalaryPerDepartment);
+
+        Map<Integer,String> employeeIdNameMap = employees.stream().collect(Collectors.toMap(Employee4::getId, Employee4::getName,(existing, replacement) -> existing + "," +  replacement));
+        System.out.println(employeeIdNameMap);
+
+        List<List<String>> teams = List.of(List.of("Aman", "Priya"),List.of("Rahul", "Neha"),List.of("Vikram"));
+        List<String> employeesList4 = teams.stream().flatMap(List::stream).toList();
+        System.out.println(employeesList4);
+
     }
 }

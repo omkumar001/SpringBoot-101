@@ -1818,3 +1818,183 @@
     - This example demonstrates the intended learning approach : the three features are not isolated. They form a natural workflow for processing data and handling missing results.
     - One further detail : sorted() is an intermediate operation that generally must process all elements reaching it before it can emit the sorted sequence. By contrast, findFirst() is a short-circuiting terminal operation, although sorting may require processing the entire filtered input first.
 
+##  Phase 4 :
+    1. Functional Interfaces and Lambda Expressions :
+    - A functional interface has exactly one abstract method. It can be implemented using a lambda expression or a method reference.
+    - Essential built-in functional interfaces :
+
+| Interface         | Purpose                                      | Example                         |
+|-------------------|----------------------------------------------|---------------------------------|
+| `Predicate<T>`    | Tests a condition; returns `boolean`         | `e -> e.getSalary() > 1500000`  |
+| `Function<T, R>`  | Converts a value of type `T` into type `R`   | `Employee4::getName`            |
+| `Consumer<T>`     | Accepts a value; returns nothing             | `System.out::println`           |
+| `Supplier<T>`     | Supplies a value without taking input        | `() -> new ArrayList<>()`       |
+| `UnaryOperator<T>`| Transforms `T` into `T`                      | `n -> n * 2`                    |
+| `BinaryOperator<T>`| Combines two values of type `T` into 1 `T`  | `(a, b) -> a + b`               |
+
+    - We should recognize these interfaces, understand their method signatures, and use them when designing reusable methods or processing collections.
+    - For example, a reusable filtering method could accept a Predicate<Employee4> instead of hardcoding a salary condition.
+    - Predicate<Employee4> highEarners = e -> e.getSalary() > 1_500_000; ***
+    - Variable capture : effectively final
+    - A lambda can access a local variable only if it is final or effectively final—meaning it is not reassigned after initialization.
+    - Example :
+                double minimumSalary = 1_500_000;
+                employees.stream().filter(e -> e.getSalary() > minimumSalary).toList();
+    
+    - This is valid. Reassigning minimumSalary later would make the code invalid.
+    - Interview trap : A lambda does not automatically make shared mutable state thread-safe. Capturing a reference to a mutable object does not prevent that object's contents from changing.
+    
+    2. Method References :
+    - Method references are concise alternatives to lambdas when an existing method already performs the required operation.
+
+| Type                                      | Example               | Equivalent Lambda               |
+|-------------------------------------------|-----------------------|---------------------------------|
+| Static method                             | `Integer::parseInt`   | `s -> Integer.parseInt(s)`      |
+| Instance method of a particular object    | `System.out::println` | `s -> System.out.println(s)`    |
+| Instance method of arbitrary obj. of type | `Employee4::getName`  | `e -> e.getName()`              |
+| Constructor reference                     | `ArrayList::new`      | `() -> new ArrayList<>()`       |
+
+    - Use method references when they improve readability; do not force them when a lambda expresses the intent more clearly.
+
+    3. Stream Pipeline: Execution and Performance :
+    - A stream pipeline consists of a source, zero or more intermediate operations, and a terminal operation.
+    - Example : List<String> names = employees.stream().filter(e -> e.getSalary() > 1_500_000).map(Employee4::getName).toList();
+    - Intermediate operations : filter, map, flatMap, sorted, distinct.
+    - Terminal operations: toList, collect, count, reduce, findFirst, max, forEach.
+    - Lazy evaluation : Intermediate operations do not process the elements until a terminal operation triggers execution.
+    - Short-circuiting : Operations such as findFirst, findAny, anyMatch, and limit can stop processing early when their conditions are satisfied.
+    
+    4. Important interview concept : 
+    A. map() vs flatMap() :
+    - map() transforms each element into one result. flatMap() transforms each element into a stream or similar container and flattens the resulting nested structure.
+    - Example :
+                List<List<String>> teams = List.of(List.of("Aman", "Priya"),List.of("Rahul", "Neha"));
+                List<String> allNames = teams.stream().flatMap(List::stream).toList();
+                // Result: [Aman, Priya, Rahul, Neha]
+
+    - Without flatMap, mapping each team to its stream would produce a nested stream rather than one flat sequence.
+
+    B. Stream reuse and side effects :
+    - A stream should not be reused after a terminal operation. Create a new stream from the source when another pipeline is needed.
+    - Avoid modifying external state inside stream operations. Prefer transformations that produce results rather than operations that mutate unrelated collections or variables.
+    - Also remember that Stream.toList() returns an unmodifiable list in modern Java. Use collect(Collectors.toCollection(ArrayList::new)) when we specifically need a mutable ArrayList.
+
+    5. reduce() vs collect() :
+    - Both are terminal operations, but they serve different purposes.
+    - reduce() — combine values into one result.
+    - For example, calculate the total salary : double totalSalary = employees.stream().map(Employee4::getSalary).reduce(0.0, Double::sum);
+    - For numeric calculations, primitive streams often provide a clearer alternative : double totalSalary = employees.stream().mapToDouble(Employee4::getSalary).sum();
+
+    - collect() : accumulate elements into a result container
+    - For example, collect employee names into a list : List<String> names = employees.stream().map(Employee4::getName).collect(Collectors.toList());
+    - Distinction :
+                    - Use reduce() to combine values into a single result.
+                    - Use collect() to accumulate elements into a collection or another result structure.
+                    - Prefer built-in operations such as sum(), max(), and count() when they directly express our intention.
+    
+    6. Collectors : Grouping, Partitioning and Maps 
+    - These are particularly useful for backend data processing and interview problems.
+
+    A. groupingBy() — group elements by a property :
+    - Group employees by department : Map<String, List<Employee4>> employeesByDepartment = employees.stream().collect(Collectors.groupingBy(Employee4::getDepartment));
+    - Result conceptually :
+                            - Engineering → Aman, Rahul, Neha
+                            - HR → Priya
+                            - Finance → Vikram
+    
+    B. groupingBy() with aggregation :
+    - Calculate the average salary per department : Map<String, Double> averageSalaryByDepartment = employees.stream().collect(Collectors.groupingBy(Employee4::getDepartment,Collectors.averagingDouble(Employee4::getSalary)))
+    - This combines grouping with aggregation without manually maintaining separate collections.
+
+    C. partitioningBy() — divide elements into two groups :
+    - Separate employees earning more than ₹15 lakh from everyone else.
+    - Example : Map<Boolean, List<Employee4>> partitioned = employees.stream().collect(Collectors.partitioningBy(e -> e.getSalary() > 1_500_000));
+    - The result has two groups : true and false.
+    - Difference : groupingBy() can create multiple groups, partitioningBy() divides elements according to a predicate into two groups.
+    
+    D. toMap() — build a map from stream elements :
+    - Create a map of employee IDs to employee names : Map<Integer, String> namesById = employees.stream().collect(Collectors.toMap(Employee4::getId,Employee4::getName));
+    - Interview trap : If two elements produce the same key, this version throws an IllegalStateException.
+    - When duplicate keys are possible, provide a merge function.
+    - Example : Map<String, String> result = employees.stream().collect(Collectors.toMap(Employee4::getDepartment, Employee4::getName,(existing, replacement) -> existing + ", " + replacement ));
+
+    7. Optional : Correct Usage and Common Traps
+    - Optional<T> represents a value that may or may not be present. It is especially useful for making potentially absent results explicit.
+    
+    A. map() vs flatMap() :
+    - Suppose a lookup returns an Optional<Employee4>.
+    - Example : Optional<String> name = employees.stream().filter(e -> e.getId() == 1).findFirst().map(Employee4::getName);
+    - map() transforms the contained value if present; otherwise, the result remains empty.
+    - Use flatMap() when the mapping function itself returns an Optional, avoiding nested structures such as Optional<Optional<String>>.
+    
+    B. orElse() vs orElseGet() :
+    - String name = optionalName.orElse("Unknown");
+    - String name = optionalName.orElseGet(() -> loadDefaultName());
+    - For expensive fallback operations, orElseGet() can avoid unnecessary work.
+    - The critical distinction :
+                                    - orElse(value) evaluates its argument before the method call, even when the Optional contains a value.
+                                    - orElseGet(supplier) invokes the supplier only when the Optional is empty.
+
+    C. orElseThrow() :
+    - Use it when absence should be treated as an error.
+    - Example : Employee4 employee = employees.stream().filter(e -> e.getId() == 100).findFirst().orElseThrow(() -> new IllegalArgumentException("Employee not found"));
+    
+    D. Avoid unsafe usage
+    - Avoid calling .get() without first establishing that a value exists. Prefer orElse, orElseGet, orElseThrow, or appropriate conditional handling.
+    - Other important guidelines :
+                                    - Do not use Optional as a replacement for every nullable variable.
+                                    - Avoid using Optional for entity fields or method parameters by default.
+                                    - Do not call isPresent() followed by get() when a direct Optional operation expresses the intent more clearly.
+                                    - Remember that Optional is primarily intended to represent potentially absent return values.
+
+    E. OptionalDouble :
+    - Primitive stream operations return specialized Optional types :
+
+| Operation                | Return Type     |
+|--------------------------|-----------------|
+| `Stream<T>.max(...)`     | `Optional<T>`   |
+| `Stream<T>.findFirst()`  | `Optional<T>`   |
+| `DoubleStream.average()` | `OptionalDouble`|
+| `IntStream.max()`        | `OptionalInt`   |
+
+    - For example : OptionalDouble average = employees.stream().mapToDouble(Employee4::getSalary).average();
+    - Handle the possibility that no values exist rather than assuming an average is always available.
+
+    8. Parallel Streams :
+    - A parallel stream processes elements using multiple threads, typically through the common ForkJoinPool.
+    - Example : long count = employees.parallelStream().filter(e -> e.getSalary() > 1_500_000).count();
+    - Parallel streams are not automatically faster.
+    - Consider them when :
+                            - The workload is sufficiently large and computationally expensive.
+                            - The operations can run independently.
+                            - The source can be split efficiently.
+                            - The overhead of parallel execution is justified.
+    
+    - Avoid or carefully evaluate them when :
+                                                - The collection is small.
+                                                - Operations perform blocking I/O.
+                                                - Operations modify shared mutable state.
+                                                - Execution order matters.
+                                                - The application requires careful control over thread-pool usage.
+    
+    - Interview takeaway : Understand parallelism, ordering, thread safety, and overhead. Do not introduce parallel streams without measuring performance and checking correctness.
+
+    9. Primitive Streams and Other Important Traps :
+    - Primitive streams : Java provides IntStream, LongStream, and DoubleStream to work with primitive values.
+    - Example : double average = employees.stream().mapToDouble(Employee4::getSalary).average().orElse(0.0);
+    - This avoids boxing each salary into a Double during stream processing and gives you numeric operations such as sum(), average(), and max().
+    - Common interview pitfalls :
+
+| Pitfall                                      | Correct Understanding                                                   |
+|----------------------------------------------|-------------------------------------------------------------------------|
+| Assuming streams modify source collection    | Stream operations generally produce results without changing the source.|
+| Reusing a consumed stream                    | Create a new stream for another pipeline.                               |
+| Assuming intermediate oper. execute quickly  | They are generally lazy.                                                |
+| Using `map()` when flattening nested data    | Use `flatMap()` when appropriate.                                       |
+| Using `orElse()` for an expensive fallback   | Consider `orElseGet()`.                                                 |
+| Ignoring duplicate keys in `toMap()`         | Supply a merge function if duplicates are possible.                     |
+| Modifying shared state inside a stream       | Prefer stateless operations and avoid unsafe side effects.              |
+| Assuming parallel streams are always faster  | Benchmark and evaluate concurrency implications.                        |
+| Using `Optional.get()` without presence check| Handle absence explicitly.                                              |
+
+
