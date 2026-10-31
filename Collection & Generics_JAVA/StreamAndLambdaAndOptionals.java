@@ -85,6 +85,6 @@ public class StreamAndLambdaAndOptionals {
         List<List<String>> teams = List.of(List.of("Aman", "Priya"),List.of("Rahul", "Neha"),List.of("Vikram"));
         List<String> employeesList4 = teams.stream().flatMap(List::stream).toList();
         System.out.println(employeesList4);
-
+        
     }
 }
