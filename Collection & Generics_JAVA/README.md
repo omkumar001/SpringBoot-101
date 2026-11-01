@@ -2028,7 +2028,7 @@
 
     - map() can produce nested results when its mapping function returns a container.
     - flatMap() avoids that additional nesting.
-
+    
     C. Parallel streams :
     - Our understanding is good, but one point needs correction: blocking I/O is generally not a reason to default to parallel streams.
     - Parallel streams typically use the common ForkJoinPool. Blocking I/O can occupy worker threads and interfere with other work using that pool. For I/O-heavy workloads, explicit concurrency mechanisms or suitable asynchronous APIs may be more appropriate.

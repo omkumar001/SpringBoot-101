@@ -1998,3 +1998,38 @@
 | Using `Optional.get()` without presence check| Handle absence explicitly.                                              |
 
 
+##  Important Corrections
+    A. Functional interfaces and lambdas :
+    - Our example : e -> Employee::getSalary > 1500000
+    - This is invalid Java syntax.
+    - Correct examples : Predicate<Employee4> highSalary = e -> e.getSalary() > 1_500_000;
+    - Function<Employee4, Double> getSalary = Employee4::getSalary;
+    - Remember : A lambda provides an implementation of a functional interface's abstract method. A method reference is shorthand for invoking an existing method.
+
+    B. map() vs flatMap() : 
+    - map() transforms each element into one result. flatMap() transforms elements into streams or other supported containers and flattens the nested results.
+    - Example : 
+                    List<List<String>> teams = List.of(
+                        List.of("Aman", "Priya"),
+                        List.of("Rahul", "Neha")
+                    );
+
+                    List<String> names = teams.stream()
+                        .flatMap(List::stream)
+                        .toList();
+
+    - For Optional, the distinction is particularly important :
+    - Example : 
+                    Optional<Optional<String>> nested =
+                    Optional.of("Aman").map(Optional::of);
+
+                    Optional<String> flattened =
+                    Optional.of("Aman").flatMap(Optional::of);
+
+    - map() can produce nested results when its mapping function returns a container.
+    - flatMap() avoids that additional nesting.
+    
+    C. Parallel streams :
+    - Our understanding is good, but one point needs correction: blocking I/O is generally not a reason to default to parallel streams.
+    - Parallel streams typically use the common ForkJoinPool. Blocking I/O can occupy worker threads and interfere with other work using that pool. For I/O-heavy workloads, explicit concurrency mechanisms or suitable asynchronous APIs may be more appropriate.
+    - Parallel streams are most worth evaluating for sufficiently large, CPU-intensive workloads whose operations can execute independently.
