@@ -193,7 +193,7 @@
     4.1 Can you identify the relationship ?
     - Consider the following examples.
 
-| Relationship                           | Classification                     | Reason                                     |                                            |
+| Relationship                           | Classification                                                                  | Reason                                     |
 |----------------------------------------|---------------------------------------------------------------------------------|--------------------------------------------|
 | `Dog` and `Animal`                     | IS-A                                                                            | A dog is a type of animal                  |
 | `Car` and `Engine`                     | HAS-A                                                                           | A car uses an engine                       |
