@@ -407,4 +407,154 @@
             - Does a class have too many responsibilities ?
             - Are the relationships justified by the business domain ?
 
+##  📝 OOP Relationships — Revision Notes: IS-A vs HAS-A
+    - Our fundamentals are good. The following are the specific concepts that need correction or reinforcement before moving to the coding exercise.
+
+    1. HAS-A, Dependency, Association, Aggregation and Composition Are Not Synonyms
+    - Our gap : We used these terms interchangeably when explaining HAS-A.
+
+    - Correct understanding :
+                                - HAS-A : Describes a structural relationship in which an object holds a reference to another object.
+                                - Association : A relationship between objects.
+                                - Aggregation : A whole-part relationship in which the part can exist independently of the whole.
+                                - Composition : A whole-part relationship with strong ownership and a dependent lifecycle.
+                                - Dependency : One component relies on another to perform its work.
+    - Example :
+                class PaymentRepository {
+                }
+
+                class PaymentService {
+                    private final PaymentRepository repository;
+
+                    PaymentService(PaymentRepository repository) {
+                        this.repository = repository;
+                    }
+                }
+
+    - PaymentService HAS-A PaymentRepository reference. This also represents a dependency and an association between the objects.
+    - However, this code alone does not establish aggregation or composition.
+    - Revision takeaway : Every composition is a whole-part relationship, but not every HAS-A relationship is composition.
+
+    2. A HAS-A Relationship Does Not Automatically Mean Poor Design
+    - Our gap: You suggested that a car's behaviour should not depend on the actual engine implementation.
+    - The underlying idea is correct, but a car necessarily depends on an engine to perform certain operations. The goal is to manage that dependency appropriately.
+    - Less flexible design :
+                                class Engine {
+                                    void start() {
+                                        System.out.println("Engine started");
+                                    }
+                                }
+
+                                class Car {
+                                    private final Engine engine = new Engine();
+                                }
+
+    - The Car directly creates a concrete engine implementation.
+    - More flexible design :
+                                interface Engine {
+                                    void start();
+                                }
+
+                                class PetrolEngine implements Engine {
+                                    public void start() {
+                                        System.out.println("Petrol engine started");
+                                    }
+                                }
+
+                                class Car {
+                                    private final Engine engine;
+
+                                    Car(Engine engine) {
+                                        this.engine = engine;
+                                    }
+                                }
+
+    - Now, Car depends on the Engine abstraction and receives its implementation through the constructor.
+    - Revision takeaway : The objective is not to eliminate dependencies. It is to manage them through appropriate abstractions.
+
+    3. Inheritance Does Not Automatically Cause Tight Coupling
+    - Our gap : We suggested that changes to a parent class might break its subclasses, making inheritance undesirable.
+    - This risk exists, but inheritance is not inherently a bad design choice.
+    - Example of valid inheritance :
+                                        abstract class PaymentMethod {
+                                            abstract void pay(double amount);
+                                        }
+
+                                        class UpiPayment extends PaymentMethod {
+                                            @Override
+                                            void pay(double amount) {
+                                                System.out.println("Processing UPI payment");
+                                            }
+                                        }
+
+    - UpiPayment IS-A PaymentMethod. This relationship is appropriate if the abstraction accurately represents the domain and its contract.
+    - Problems arise when subclasses depend on inappropriate parent behaviour or cannot honour the parent's contract.
+    - Revision takeaway : Avoid incorrect inheritance hierarchies, not inheritance itself.
+
+    4. Composition Over Inheritance Does Not Mean HAS-A Is Always Better
+    - Our gap : You understood the principle but focused primarily on avoiding code duplication.
+    - The more important consideration is whether the relationship accurately models the domain and supports the required behaviour.
     
+        | Situation                                  | Appropriate Starting Point                        |
+        |--------------------------------------------|---------------------------------------------------|
+        | A dog is an animal                         | Inheritance or an appropriate subtype abstraction |
+        | A car has an engine                        | Composition / another suitable object relationship|
+        | Two unrelated classes need logging         | A shared logging component or utility             |
+        | A payment service uses a payment provider  | Composition and dependency injection              |
+
+    - Revision takeaway : Choose relationships based on domain semantics and design requirements, not merely on code reuse.
+    
+    5. HAS-A Does Not Guarantee Loose Coupling :
+    - Our understanding: Correct, but reinforce the distinction.
+    - Consider two implementations : 
+
+    - Implementation A :
+                        class PaymentService {
+                            private final StripeProvider provider =
+                                    new StripeProvider();
+                        }
+
+    - Implementation B :
+                        interface PaymentProvider {
+                            void pay(double amount);
+                        }
+
+                        class PaymentService {
+                            private final PaymentProvider provider;
+
+                            PaymentService(PaymentProvider provider) {
+                                this.provider = provider;
+                            }
+                        }
+
+    - Both implementations establish a HAS-A relationship.
+    - However, Implementation B depends on an abstraction and receives its implementation externally, making it easier to substitute providers and test the service.
+    - Revision takeaway :
+                            - Composition describes object collaboration.
+                            - Abstraction reduces dependence on implementation details.
+                            - Dependency injection supplies dependencies from outside.
+                            - Coupling describes the degree and nature of dependencies between components.
+
+    - These concepts complement one another but are not interchangeable.
+
+    6. Distinguish a Structural Relationship from Its Implementation Quality
+    - Our gap : We described Car extends Engine as incomplete because it lacked an engine reference.
+    - The fundamental problem is that the inheritance relationship itself is incorrect.
+
+        class Engine {
+        }
+
+        class Car extends Engine {
+        }
+
+    - This says a car IS-A engine, which does not accurately model the domain.
+    - The appropriate relationship is :
+                                            class Car {
+                                                private final Engine engine;
+
+                                                Car(Engine engine) {
+                                                    this.engine = engine;
+                                                }
+                                            }
+
+    - Revision takeaway : First determine whether the relationship is correct. Then evaluate whether its implementation is flexible, maintainable and appropriately coupled.
