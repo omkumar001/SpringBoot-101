@@ -1,8 +1,9 @@
 {
     "java.project.sourcePaths": [
-        "Core_JAVA",
         "Java_OOPS",
-        "Collection & Generics_JAVA"
+        "Core_JAVA",
+        "Collection & Generics_JAVA",
+        "OOPS_Relationship + SOLID"
     ],
     "java.project.outputPath": "bin",
     "java.debug.settings.onBuildFailureProceed": false
