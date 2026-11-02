@@ -846,4 +846,145 @@
 
     5.2 One Scenario, Three Different Relationships :
     - Imagine a university system.
-    - 
+    
+    Scenario A : Association
+    - A professor teaches a student.
+    - The relationship connects two independently existing objects.
+    - Example :
+                    class Professor {
+                    }
+
+                    class Student {
+                        private Professor professor;
+                    }
+                
+    - The student holds a reference to a professor.
+    - This reference illustrates an association, assuming the domain models the teaching relationship this way.
+
+    Scenario B : Aggregation
+    - A department groups professors.
+    - Example :
+                    class Department {
+                        private final List<Professor> professors;
+
+                        Department(List<Professor> professors) {
+                            this.professors = professors;
+                        }
+                    }
+
+    - The professors can exist independently of the department.
+    - The department groups them but does not own their entire lifecycle.
+
+    Scenario C : Composition
+    - An order owns its order items.
+    - Example :
+                class Order {
+                    private final List<OrderItem> items = new ArrayList<>();
+
+                    public void addItem(String productName) {
+                        items.add(new OrderItem(productName));
+                    }
+                }
+
+    - The order controls the creation and management of its order items.
+    - The domain defines those items as parts of that order rather than independent entities.
+
+    - What should we remember ?
+    - The difference is not simply whether a class has a field referencing another class. All three relationships can involve object references.
+    - The distinction is the meaning of the relationship, particularly ownership and lifecycle.
+
+##  Part 6 : How to Identify These Relationships in a LLD Interview :
+    - Suppose an interviewer asks us to design a Library Management System.
+    - We identify these classes :
+                                    - Library
+                                    - Book
+                                    - Member
+                                    - Loan
+
+    - How should we determine their relationships ?
+    - Use this decision-making framework.
+
+    Step 1 : Identify whether the objects are related
+    - Ask : Do these objects interact or maintain a relationship with each other ?
+    - For example, a Member borrows a Book.
+    - That establishes an association in the domain model.
+
+    Step 2 : Determine whether it is a whole-part relationship
+    - Ask : Is one object conceptually a whole that contains or groups the other object ?
+    - For example, a library may group books in its catalog.
+    - If so, investigate whether the relationship is aggregation or composition.
+
+    Step 3 : Examine ownership
+    - Ask : Does the whole own the part, or does it merely reference or group it ?
+    - A library catalog may reference book records without owning the books themselves.
+    - A book can exist independently of a particular library catalog.
+    - This supports an aggregation-style model if the domain treats the catalog as a whole that groups independently existing parts.
+
+    Step 4 : Examine lifecycle independence
+    - Ask : Can the part meaningfully exist if the whole is removed ?
+    - A Loan is often modelled as an entity with its own identity and lifecycle because it may need to remain available for auditing even after a book is returned.
+    - An OrderItem by contrast, is often modelled as a component owned by its order.
+    - The exact design depends on the domain requirements.
+
+    Step 5 : Implement the relationship appropriately
+    - Once we understand the semantics, decide whether to use :
+                                                                - A direct object reference.
+                                                                - A collection of references.
+                                                                - Constructor injection.
+                                                                - Methods that manage the creation and removal of parts.
+                                                                - Additional validation to enforce ownership and lifecycle rules.
+
+    - Key principle : Do not choose a relationship solely from the class names. Establish the domain semantics first, then choose the implementation.
+
+##  Part 7 : Common Interview Traps
+    Trap 1 : "If a class contains another class as a field, it is composition."
+    - Incorrect. A field establishes a reference. It does not automatically establish strong ownership.
+    - This could represent association or aggregation, depending on the domain.
+    - Example :
+                class Department {
+                    private Professor professor;
+                }
+
+    Trap 2 : "Aggregation and composition are determined by object creation."
+    - Incorrect. Creating an object inside a class can support composition, but creation alone does not establish ownership or lifecycle semantics.
+    - Similarly, receiving an object through a constructor does not automatically mean aggregation.
+
+    Trap 3 : "If an object is deleted, all referenced objects are automatically deleted."
+    - Incorrect. Java uses garbage collection based on reachability. It does not automatically enforce domain-level ownership rules.
+    - Composition describes the domain model, not a special garbage-collection mechanism.
+
+    Trap 4 : "Aggregation is always necessary between association and composition."
+    - Incorrect. Aggregation is useful when its whole-part semantics communicate something meaningful. In practice, many developers use association and composition explicitly and avoid aggregation when its semantics add little value.
+    - For interviews, we should understand all three concepts and explain our modelling choice.
+
+    Trap 5 : "Composition means a part can never be shared."
+    - Too absolute. In a conventional composition model, a part belongs to one owning whole at a time. But the object may still be referenced elsewhere, and real systems can have more complicated lifecycle requirements.
+    - The central question is whether the part's domain ownership and lifecycle are tied to the whole.
+
+##  Part 8 : Consolidated Revision Notes
+    - Keep these points for future revision.
+
+| Concept                    | Core Principle                                                                    |
+|----------------------------|-----------------------------------------------------------------------------------|
+| Association                | Objects are related or collaborate.                                               |
+| Unidirectional association | One object maintains a reference to the other.                                    |
+| Bidirectional association  | Both objects maintain references; consistency must be managed.                    |
+| Aggregation                | A whole-part relationship where the parts can exist independently of the whole.   |
+| Composition                | A whole-part relationship with strong ownership and a dependent domain lifecycle. |
+| Java references            | A reference does not establish ownership by itself.                               |
+| Garbage collection         | Object reachability is responsible for garbage collection, not domain ownership.  |
+| Domain modelling           | Relationship type depends on business semantics and lifecycle requirements.       |
+| Shared objects             | A component may use composition with one object and association with another.     |
+
+    - Remember the difference between managing an object and owning its lifecycle.
+    - A team can manage its players' membership without owning the players' existence.
+    - A department can group professors without controlling their entire lifecycles.
+    - An order can own its order items even when the order and its items are archived for auditing.
+    - This distinction is central to understanding aggregation versus composition.
+
+##  Part 9 : Key Takeaways for Interviews : 
+    1. Aggregation : The whole groups parts that can exist independently. Your Department–Professor implementation demonstrates this.
+    2. Composition : The whole has strong ownership of its parts, whose lifecycle depends on the whole according to the domain model. Your Order–OrderItem implementation is a good starting point.
+    3. Encapsulation is not the same as composition. A private collection protects access, but domain ownership establishes the relationship.
+    4. Creating an object inside another object is evidence, not proof, of composition. Lifecycle and business semantics matter.
+    5. Garbage collection and domain lifecycle are different concepts.

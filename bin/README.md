@@ -559,3 +559,427 @@
 
     - Revision takeaway : First determine whether the relationship is correct. Then evaluate whether its implementation is flexible, maintainable and appropriately coupled.
 
+---------------------------------------------------------------------------------------------------------
+#   Association vs Aggregation vs Composition
+---------------------------------------------------------------------------------------------------------
+##  Part 1 : The Big Picture
+    - In our previous lesson, we established that :
+        - IS-A represents a subtype relationship.
+        - HAS-A broadly describes an object holding a reference to another object.
+
+    - Now we need to understand a more specific question : When one object references another, what kind of relationship exists between them ?
+    - Consider a university system with these classes :
+        - University
+        - Department
+        - Professor
+        - Student
+        - Course
+
+    - Different relationships exist between these objects.
+    - For example :
+                    - A university contains departments.
+                    - A professor teaches a course.
+                    - A student enrolls in a course.
+                    - A department employs professors.
+
+    - Although these relationships can all be represented using Java object references, their meanings differ.
+    - To model them properly, we need to understand three concepts :
+
+| Relationship | Central Question                                                            |
+|--------------|-----------------------------------------------------------------------------|
+| Association  | How are these objects related or collaborating?                             |
+| Aggregation  | Does one object represent a whole that groups independently existing parts? |
+| Composition  | Does one object own parts whose lifecycles are tied to that whole?          |
+
+    - The most important distinction : Association describes a relationship; aggregation and composition describe more specific forms of whole-part association.
+
+##  Part 2 : Association
+    2.1 What is Association ?
+    - Association is a relationship between two objects in which they are connected or collaborate with one another.
+    - Neither object needs to own the other.
+    - For example :
+                    - A doctor treats a patient.
+                    - A professor teaches a student.
+                    - A customer places an order.
+    
+    - These objects interact, but one object's existence does not necessarily depend on the other's existence.
+
+    Real - world example : 
+    - Imagine a doctor treating a patient.
+    - The doctor exists independently of the patient, and the patient exists independently of the doctor.
+    - The relationship describes their interaction, not ownership.
+    - In a university system, a professor and a student may have an association through a course they share.
+
+    2.2 Association in Java :
+    - Consider this example :
+                                class Professor {
+                                    private String name;
+
+                                    Professor(String name) {
+                                        this.name = name;
+                                    }
+
+                                    public String getName() {
+                                        return name;
+                                    }
+                                }
+
+                                class Student {
+                                    private String name;
+
+                                    Student(String name) {
+                                        this.name = name;
+                                    }
+
+                                    public String getName() {
+                                        return name;
+                                    }
+                                }
+
+                                class TeachingAssignment {
+                                    private final Professor professor;
+                                    private final Student student;
+
+                                    TeachingAssignment(Professor professor, Student student) {
+                                        this.professor = professor;
+                                        this.student = student;
+                                    }
+
+                                    public void displayAssignment() {
+                                        System.out.println(
+                                            professor.getName() + " teaches " + student.getName()
+                                        );
+                                    }
+                                }
+    - Usage :
+                Professor professor = new Professor("Anita");
+                Student student = new Student("Rahul");
+                TeachingAssignment assignment = new TeachingAssignment(professor, student);
+                assignment.displayAssignment(); 
+    
+    - What's happening ?
+    - TeachingAssignment holds references to both the Professor and Student objects.
+    - It represents a relationship between them.
+    - Notice that :
+                    - The professor is created independently.
+                    - The student is created independently.
+                    - The assignment receives references to both.
+                    - Creating the assignment does not require it to create either object.
+
+    - This is an example of association.
+    - The TeachingAssignment class is a convenient way to represent the relationship explicitly. In another design, the association might instead be represented by a reference on one of the participating classes or by a collection of references.
+
+    2.3 Important distinction : Unidirectional vs bidirectional association
+    - An association can be unidirectional or bidirectional.
+    A. Unidirectional :
+                        class Student {
+                            private Professor advisor;
+                        }
+    
+    - The Student knows its advisor, but the Professor does not necessarily maintain a reference to the student.
+
+    B. Bidirectional :
+                        class Student {
+                            private Professor advisor;
+                        }
+
+                        class Professor {
+                            private List<Student> advisees;
+                        }
+    
+    - Both objects maintain references to one another.
+    - Bidirectional relationships can be useful, but they introduce additional responsibilities : both sides must remain consistent when relationships are created or removed.
+    - For example, assigning a professor to a student should not update one side while leaving the other side outdated if both sides are intended to represent the same relationship.
+    - Key takeaway : Use bidirectional associations only when the requirements justify them. Maintaining two-way consistency adds complexity.
+
+##  Part 3 : Aggregation
+    3.1 What is Aggregation ?
+    - Aggregation is a specialized form of association that represents a whole-part relationship in which the parts can exist independently of the whole.
+    - Think about a department and its professors.
+    - A department groups professors, but a professor can continue to exist even if the department is closed or reorganized.
+    - The professor is a part of the department in the organizational sense, but the professor's existence does not depend on that particular department object.
+
+    - Other examples may include :
+                                    - A team and its players.
+                                    - A project and its independently existing contributors.
+                                    - A library and its books, when the library merely catalogs books owned independently.
+
+    - These are domain-dependent examples. The correct classification depends on the lifecycle and ownership rules, not merely on the names of the classes.
+
+    3.2 Aggregation in Java :
+    - Java does not have a dedicated aggregation keyword.
+    - Aggregation is expressed through ordinary references, just like other associations. Its meaning comes from the domain model and lifecycle semantics.
+    - Consider :
+                    import java.util.List;
+
+                    class Professor {
+                        private final String name;
+
+                        Professor(String name) {
+                            this.name = name;
+                        }
+
+                        public String getName() {
+                            return name;
+                        }
+                    }
+
+                    class Department {
+                        private final String name;
+                        private final List<Professor> professors;
+
+                        Department(String name, List<Professor> professors) {
+                            this.name = name;
+                            this.professors = professors;
+                        }
+
+                        public void displayProfessors() {
+                            System.out.println("Department: " + name);
+
+                            for (Professor professor : professors) {
+                                System.out.println(professor.getName());
+                            }
+                        }
+                    }
+    - Usage :
+                Professor p1 = new Professor("Anita");
+                Professor p2 = new Professor("Vikram");
+                Department department = new Department("Computer Science", List.of(p1, p2));
+                department.displayProfessors();
+    
+    3.3 Why can this represent aggregation ?
+    - The professors are created independently of the department.
+    - The department receives references to them rather than being responsible for creating them.
+    - The domain can allow a professor to be reassigned to another department or continue to exist if the department is removed.
+    - The code itself does not enforce those lifecycle rules. They are design decisions that must be implemented where necessary.
+
+    3.4 An important Java detail :
+    - Consider this declaration : private final List<Professor> professors;
+    - The final modifier prevents reassignment of the list reference after construction.
+    - It does not make the list immutable, and it does not prevent the professor objects from changing.
+    - Also, List.of(p1, p2) creates an unmodifiable list, but that alone does not establish aggregation. The relationship is determined by the domain's ownership and lifecycle rules.
+    - Key takeaway : Aggregation is not identified by a special Java syntax. It is identified by the meaning of the whole-part relationship and the independence of the parts.
+
+##  Part 4 : Composition
+    4.1 What is Composition ?
+    - Composition is a strong whole-part relationship in which a whole owns its parts, and the parts' lifecycles are tied to that whole.
+    - Consider an order and its order lines.
+    - An order line represents an item within a particular order. If that order is permanently removed from the domain, its order lines generally should not continue to exist as independent order lines belonging to that order.
+    - Other examples may include :
+                                    - A document and its document sections.
+                                    - A house and its structural components in a simplified domain model.
+                                    - An order and its order lines.
+
+    - These examples require care. Real-world objects can have more complicated lifecycles than simplified models suggest.
+    - For example, an order may be archived rather than deleted, and its order lines may need to be retained for auditing. Composition does not mean the data must be physically erased immediately when an object is removed from memory.
+
+    4.2 Composition in Java :
+    - Again, Java has no dedicated composition keyword. We model composition through object references and implement the appropriate ownership and lifecycle rules.
+    - Consider :
+                    import java.util.ArrayList;
+                    import java.util.List;
+
+                    class OrderItem {
+                        private final String productName;
+                        private final int quantity;
+
+                        OrderItem(String productName, int quantity) {
+                            this.productName = productName;
+                            this.quantity = quantity;
+                        }
+
+                        public void display() {
+                            System.out.println(productName + " x " + quantity);
+                        }
+                    }
+
+                    class Order {
+                        private final List<OrderItem> items = new ArrayList<>();
+
+                        public void addItem(String productName, int quantity) {
+                            items.add(new OrderItem(productName, quantity));
+                        }
+
+                        public void displayOrder() {
+                            for (OrderItem item : items) {
+                                item.display();
+                            }
+                        }
+                    }
+
+    - Usage : 
+                Order order = new Order();
+                order.addItem("Keyboard", 1);
+                order.addItem("Mouse", 2);
+                order.displayOrder();
+    
+    4.3 Why is this a composition-oriented design ?
+    - Notice that Order creates its own OrderItem objects.
+    - The items are represented as parts of that order, rather than as independently supplied objects.
+    - The order controls how these parts are added, and the model can enforce the rule that order items belong to their order.
+    - This makes ownership clearer than simply accepting arbitrary external references.
+    - However, creating an object inside another object's method does not, by itself, prove composition. The domain must also establish the whole-part ownership and lifecycle relationship.
+    
+    4.4 Does composition mean that Java immediately destroys the parts when the whole is deleted ?
+    - No. Java uses garbage collection. An object becomes eligible for garbage collection when it is no longer reachable through live references, subject to the runtime's reachability rules.
+    - If another object retains a reference to an OrderItem, the item can remain reachable even after the original Order becomes unreachable.
+    - Therefore, composition is primarily a domain-design concept. It is not a guarantee of automatic, immediate memory destruction.
+    - Key takeaway : Model lifecycle ownership explicitly. Do not assume Java's garbage collector enforces domain-level composition.
+
+##  Part 5 : Association vs Aggregation vs Composition
+    - This is the most important section of today's lesson. The three concepts are related, but they express different meanings.
+
+    5.1 Comparison Table :
+
+| Aspect                     | Association                             | Aggregation                              | Composition                                          |
+|----------------------------|-----------------------------------------|------------------------------------------|------------------------------------------------------|
+| Meaning                    | Objects are related or collaborate      | Whole-part relat. with independent parts | Whole-part relationship with strong ownership        |
+| Ownership                  | Not implied                             | Weak or non-exclusive ownership          | Strong ownership                                     |
+| Part exist independently?  | Possible, depending on the relationship | Yes                                      | Lifecycle is conceptually tied to the whole          |
+| Can parts be shared?       | Yes, if the domain permits              | Yes, if the domain permits               | Part belongs to one owning whole at a time           |
+| Who creates the objects?   | Either object or an external component  | Often an external component              | Owning object / dedicated factory under owner. rules |
+| Java keyword               | None                                    | None                                     | None                                                 |
+| Example                    | Professor teaches student               | Department groups professors             | Order owns order items                               |
+| UML representation         | Solid line                              | Hollow diamond at the whole              | Filled diamond at the whole                          |
+
+    - Important : The sharing and creation columns describe common patterns, not universal rules. The lifecycle and ownership semantics are what distinguish aggregation from composition.
+
+    5.2 One Scenario, Three Different Relationships :
+    - Imagine a university system.
+    
+    Scenario A : Association
+    - A professor teaches a student.
+    - The relationship connects two independently existing objects.
+    - Example :
+                    class Professor {
+                    }
+
+                    class Student {
+                        private Professor professor;
+                    }
+                
+    - The student holds a reference to a professor.
+    - This reference illustrates an association, assuming the domain models the teaching relationship this way.
+
+    Scenario B : Aggregation
+    - A department groups professors.
+    - Example :
+                    class Department {
+                        private final List<Professor> professors;
+
+                        Department(List<Professor> professors) {
+                            this.professors = professors;
+                        }
+                    }
+
+    - The professors can exist independently of the department.
+    - The department groups them but does not own their entire lifecycle.
+
+    Scenario C : Composition
+    - An order owns its order items.
+    - Example :
+                class Order {
+                    private final List<OrderItem> items = new ArrayList<>();
+
+                    public void addItem(String productName) {
+                        items.add(new OrderItem(productName));
+                    }
+                }
+
+    - The order controls the creation and management of its order items.
+    - The domain defines those items as parts of that order rather than independent entities.
+
+    - What should we remember ?
+    - The difference is not simply whether a class has a field referencing another class. All three relationships can involve object references.
+    - The distinction is the meaning of the relationship, particularly ownership and lifecycle.
+
+##  Part 6 : How to Identify These Relationships in a LLD Interview :
+    - Suppose an interviewer asks us to design a Library Management System.
+    - We identify these classes :
+                                    - Library
+                                    - Book
+                                    - Member
+                                    - Loan
+
+    - How should we determine their relationships ?
+    - Use this decision-making framework.
+
+    Step 1 : Identify whether the objects are related
+    - Ask : Do these objects interact or maintain a relationship with each other ?
+    - For example, a Member borrows a Book.
+    - That establishes an association in the domain model.
+
+    Step 2 : Determine whether it is a whole-part relationship
+    - Ask : Is one object conceptually a whole that contains or groups the other object ?
+    - For example, a library may group books in its catalog.
+    - If so, investigate whether the relationship is aggregation or composition.
+
+    Step 3 : Examine ownership
+    - Ask : Does the whole own the part, or does it merely reference or group it ?
+    - A library catalog may reference book records without owning the books themselves.
+    - A book can exist independently of a particular library catalog.
+    - This supports an aggregation-style model if the domain treats the catalog as a whole that groups independently existing parts.
+
+    Step 4 : Examine lifecycle independence
+    - Ask : Can the part meaningfully exist if the whole is removed ?
+    - A Loan is often modelled as an entity with its own identity and lifecycle because it may need to remain available for auditing even after a book is returned.
+    - An OrderItem by contrast, is often modelled as a component owned by its order.
+    - The exact design depends on the domain requirements.
+
+    Step 5 : Implement the relationship appropriately
+    - Once we understand the semantics, decide whether to use :
+                                                                - A direct object reference.
+                                                                - A collection of references.
+                                                                - Constructor injection.
+                                                                - Methods that manage the creation and removal of parts.
+                                                                - Additional validation to enforce ownership and lifecycle rules.
+
+    - Key principle : Do not choose a relationship solely from the class names. Establish the domain semantics first, then choose the implementation.
+
+##  Part 7 : Common Interview Traps
+    Trap 1 : "If a class contains another class as a field, it is composition."
+    - Incorrect. A field establishes a reference. It does not automatically establish strong ownership.
+    - This could represent association or aggregation, depending on the domain.
+    - Example :
+                class Department {
+                    private Professor professor;
+                }
+
+    Trap 2 : "Aggregation and composition are determined by object creation."
+    - Incorrect. Creating an object inside a class can support composition, but creation alone does not establish ownership or lifecycle semantics.
+    - Similarly, receiving an object through a constructor does not automatically mean aggregation.
+
+    Trap 3 : "If an object is deleted, all referenced objects are automatically deleted."
+    - Incorrect. Java uses garbage collection based on reachability. It does not automatically enforce domain-level ownership rules.
+    - Composition describes the domain model, not a special garbage-collection mechanism.
+
+    Trap 4 : "Aggregation is always necessary between association and composition."
+    - Incorrect. Aggregation is useful when its whole-part semantics communicate something meaningful. In practice, many developers use association and composition explicitly and avoid aggregation when its semantics add little value.
+    - For interviews, we should understand all three concepts and explain our modelling choice.
+
+    Trap 5 : "Composition means a part can never be shared."
+    - Too absolute. In a conventional composition model, a part belongs to one owning whole at a time. But the object may still be referenced elsewhere, and real systems can have more complicated lifecycle requirements.
+    - The central question is whether the part's domain ownership and lifecycle are tied to the whole.
+
+##  Part 8 : Consolidated Revision Notes
+    - Keep these points for future revision.
+
+| Concept                    | Core Principle                                                                    |
+|----------------------------|-----------------------------------------------------------------------------------|
+| Association                | Objects are related or collaborate.                                               |
+| Unidirectional association | One object maintains a reference to the other.                                    |
+| Bidirectional association  | Both objects maintain references; consistency must be managed.                    |
+| Aggregation                | A whole-part relationship where the parts can exist independently of the whole.   |
+| Composition                | A whole-part relationship with strong ownership and a dependent domain lifecycle. |
+| Java references            | A reference does not establish ownership by itself.                               |
+| Garbage collection         | Object reachability is responsible for garbage collection, not domain ownership.  |
+| Domain modelling           | Relationship type depends on business semantics and lifecycle requirements.       |
+| Shared objects             | A component may use composition with one object and association with another.     |
+
+    - Remember the difference between managing an object and owning its lifecycle.
+    - A team can manage its players' membership without owning the players' existence.
+    - A department can group professors without controlling their entire lifecycles.
+    - An order can own its order items even when the order and its items are archived for auditing.
+    - This distinction is central to understanding aggregation versus composition.
+
+    
