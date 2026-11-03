@@ -982,4 +982,9 @@
     - An order can own its order items even when the order and its items are archived for auditing.
     - This distinction is central to understanding aggregation versus composition.
 
-    
+##  Part 9 : Key Takeaways for Interviews : 
+    1. Aggregation : The whole groups parts that can exist independently. Your Department–Professor implementation demonstrates this.
+    2. Composition : The whole has strong ownership of its parts, whose lifecycle depends on the whole according to the domain model. Your Order–OrderItem implementation is a good starting point.
+    3. Encapsulation is not the same as composition. A private collection protects access, but domain ownership establishes the relationship.
+    4. Creating an object inside another object is evidence, not proof, of composition. Lifecycle and business semantics matter.
+    5. Garbage collection and domain lifecycle are different concepts.
