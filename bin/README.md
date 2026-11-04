@@ -988,3 +988,254 @@
     3. Encapsulation is not the same as composition. A private collection protects access, but domain ownership establishes the relationship.
     4. Creating an object inside another object is evidence, not proof, of composition. Lifecycle and business semantics matter.
     5. Garbage collection and domain lifecycle are different concepts.
+
+---------------------------------------------------------------------------------------------------------
+#   Dependency + Coupling + Cohesion
+---------------------------------------------------------------------------------------------------------
+##  Part 1 : Dependency
+    1. What is Dependency ?
+    - A dependency exists when one class relies on another class to perform some operation or fulfil its responsibility.
+    - In simple terms : If Class A needs Class B to do its work, Class A depends on Class B.
+    - Example : OrderService and EmailService
+    - Suppose we are building an e-commerce application.
+    - Whenever an order is placed, we want to send a confirmation email.
+    - Example :
+                class EmailService {
+
+                    public void sendEmail(String message) {
+                        System.out.println("Sending email : " + message);
+                    }
+                }
+
+                class OrderService {
+
+                    public void placeOrder() {
+                        EmailService emailService = new EmailService();
+                        System.out.println("Order placed successfully!");
+                        emailService.sendEmail("Your order has been placed.");
+                    }
+                }
+    
+    - Here :
+                    - OrderService handles order placement.
+                    - EmailService handles sending emails.
+                    - OrderService uses EmailService to complete its workflow.
+    
+    - Therefore : OrderService → depends on → EmailService
+    - How do we identify a dependency ?
+    - Look for situations where one class :
+        - Creates an object of another class.
+        - Accepts another class as a constructor parameter.
+        - Accepts another class as a method parameter.
+        - Calls another class's methods.
+        - Uses another class to perform its responsibility.
+
+    - A dependency is not necessarily represented by a permanent field.
+    - For example :
+                    class OrderService {
+
+                        public void sendConfirmation(EmailService emailService) {
+                            emailService.sendEmail("Order confirmed!");
+                        }
+                    }
+
+    - Even though EmailService is not stored as a field, OrderService still depends on it.
+
+    2. Dependency vs Association :
+    - This distinction is important because they are related but not interchangeable.
+
+| Association                                           | Dependency                                        |
+|-------------------------------------------------------|---------------------------------------------------|
+| Represents a structural relationship between objects. | Represents reliance on another component.         |
+| Usually represented through object references.        | Can exist without a permanent object reference.   |
+| Often persists for the lifetime of the owning object. | Can be temporary, such as a method parameter.     |
+| Describes how objects are connected.                  | Describes what a class needs to perform its work. |
+
+    2.1 Example A : Association
+    - Example :
+                    class Department {
+                        private Professor professor;
+
+                        Department(Professor professor) {
+                            this.professor = professor;
+                        }
+                    }
+    
+    - Department maintains a reference to Professor. This is an association.
+
+    2.2 Example B : Dependency
+    - Example :
+                    class ReportService {
+
+                        public void generateReport(Printer printer) {
+                            printer.print();
+                        }
+                    }
+    
+    - ReportService temporarily uses Printer to complete an operation. This is a dependency.
+    - Important interview clarification : Association and dependency are not mutually exclusive. A class that maintains an association with another class also depends on that class in the broader sense.
+
+##  Part 2 : Coupling
+    1. What is Coupling ?
+    - Coupling describes how strongly one class or component is connected to, or depends on, another class or component.
+    - In simple terms : Dependency tells us whether a class relies on another class. Coupling tells us how tightly they are connected.
+    - Consider this example.
+
+    1.1 Example A : Tightly Coupled Design
+    - Example :
+                    class CreditCardPayment {
+
+                        public void pay(int amount) {
+                            System.out.println("Paid using Credit Card: " + amount);
+                        }
+                    }
+
+                    class OrderService {
+
+                        private final CreditCardPayment payment = new CreditCardPayment();
+
+                        public void checkout(int amount) {
+                            payment.pay(amount);
+                        }
+                    }
+
+    - What is the problem ?
+    - OrderService directly creates and uses CreditCardPayment.
+    - Now imagine the business requirement changes :
+                                                        - Today : Credit Card payment.
+                                                        - Tomorrow : UPI payment.
+                                                        - Next month : Net Banking.
+                                                        - Later : Wallet payment.
+
+    - We may end up modifying OrderService every time the payment implementation changes.
+    - The two classes are tightly coupled.
+
+    1.2 Example B : Loosely Coupled Design
+    - Let's introduce an abstraction.
+    - Example :
+                    interface PaymentMethod {
+                        void pay(int amount);
+                    }
+
+                    class CreditCardPayment implements PaymentMethod {
+
+                        @Override
+                        public void pay(int amount) {
+                            System.out.println("Paid using Credit Card: " + amount);
+                        }
+                    }
+
+                    class UpiPayment implements PaymentMethod {
+
+                        @Override
+                        public void pay(int amount) {
+                            System.out.println("Paid using UPI: " + amount);
+                        }
+                    }
+
+                    class OrderService {
+
+                        private final PaymentMethod paymentMethod;
+
+                        OrderService(PaymentMethod paymentMethod) {
+                            this.paymentMethod = paymentMethod;
+                        }
+
+                        public void checkout(int amount) {
+                            paymentMethod.pay(amount);
+                        }
+                    }
+
+    - Usage :
+                public class Main {
+                    public static void main(String[] args) {
+                        OrderService creditCardOrder = new OrderService(new CreditCardPayment());
+                        OrderService upiOrder = new OrderService(new UpiPayment());
+                        creditCardOrder.checkout(1000);
+                        upiOrder.checkout(2000);
+                    }
+                }
+    
+    - Now OrderService depends on the PaymentMethod abstraction rather than a particular payment implementation.
+    - What changed ?
+
+| Tightly Coupled                              | Loosely Coupled                              |
+|----------------------------------------------|----------------------------------------------|
+| Depends directly on concrete implementation. | Depends on an abstraction.                   |
+| Creates its own dependency.                  | Receives its dependency from outside.        |
+| Difficult to replace implementations.        | Implementations can be replaced more easily. |
+| Changes can propagate across classes.        | Changes are better isolated.                 |
+| Testing may require real dependencies.       | Dependencies can be mocked or substituted.   |
+
+    - Key concept :
+                    - Loose coupling does not mean eliminating dependencies.
+                    - It means designing dependencies so that changes in one component have minimal unnecessary impact on other components.
+        
+    2. How do we reduce Coupling ?
+    - There are several techniques.
+
+    A. Program to an Interface :
+    - Instead of depending on a concrete implementation : private CreditCardPayment payment;
+    - Depend on an abstraction : private PaymentMethod paymentMethod;
+    - This allows different implementations to be substituted.
+
+    B. Dependency Injection (DI) :
+    - Instead of creating a dependency inside a class.
+    - Example :
+                class OrderService {
+                    private final EmailService emailService = new EmailService();
+                }
+    
+    - Receive it from outside.
+    - Example :
+                class OrderService {
+                    private final EmailService emailService;
+
+                    OrderService(EmailService emailService) {
+                        this.emailService = emailService;
+                    }
+                }
+
+    - The class no longer controls how its dependency is created. This is called Dependency Injection.
+    - Common forms of dependency injection :
+        1. Constructor Injection — dependency passed through the constructor.
+        2. Setter Injection — dependency provided through a setter.
+        3. Field Injection — dependency injected directly into a field, commonly through a framework annotation.
+
+    - For Spring Boot applications, constructor injection is generally preferred because it makes required dependencies explicit and supports immutability.
+    
+    C. Dependency Inversion Principle :
+    - This is one of the SOLID principles that we will study separately.
+    - For now, understand its central idea : High-level modules should not depend directly on low-level modules. Both should depend on abstractions.
+    - For example :
+                    - OrderService is a high-level business component.
+                    - CreditCardPayment is a lower-level implementation.
+                    - PaymentMethod is the abstraction connecting them.
+
+    - We will revisit this in detail under SOLID — Dependency Inversion Principle (DIP).
+    
+    D. Important : Does using an Interface automatically mean Loose Coupling ?
+    - No. Consider :
+                        interface PaymentMethod {
+                            void pay(int amount);
+                        }
+
+                        class OrderService {
+
+                            private final PaymentMethod paymentMethod =
+                                    new CreditCardPayment();
+                        }
+
+    - Although OrderService declares an interface reference, it still creates a specific implementation internally.
+    - This makes replacing or testing the dependency harder.
+    - The abstraction helps, but how the dependency is managed also matters.
+
+##  Part 3 : Cohesion
+    1. What is Cohesion ?
+    - Cohesion describes how closely related the responsibilities and functionality are within a single class or module.
+    - In simple terms : A class should contain things that belong together and contribute to one well-defined responsibility.
+    - Let's understand this with an example.
+
+    2. Example A : Low Cohesion
+    - Imagine we create one class that handles everything related to an order.
+    

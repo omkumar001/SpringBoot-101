@@ -1238,4 +1238,170 @@
 
     2. Example A : Low Cohesion
     - Imagine we create one class that handles everything related to an order.
+    - Example :
+                    class OrderService {
+
+                        public void placeOrder() {
+                            System.out.println("Placing order...");
+                        }
+
+                        public void calculateTotal() {
+                            System.out.println("Calculating order total...");
+                        }
+
+                        public void sendEmail() {
+                            System.out.println("Sending confirmation email...");
+                        }
+
+                        public void generateInvoice() {
+                            System.out.println("Generating invoice...");
+                        }
+
+                        public void saveToDatabase() {
+                            System.out.println("Saving order to database...");
+                        }
+                    }
     
+    - What is wrong here ?
+    - The class has several unrelated responsibilities :
+                                                        - Order placement.
+                                                        - Price calculation.
+                                                        - Email communication.
+                                                        - Invoice generation.
+                                                        - Database persistence.
+    
+    - Changes to email functionality, invoice generation, or database persistence may all require modifying OrderService.
+    - This class has low cohesion.
+
+    3. Example B : High Cohesion
+    - We can separate the responsibilities into focused classes.
+    - Example :
+                class OrderService {
+                    public void placeOrder() {
+                        System.out.println("Placing order ...");
+                    }
+                }
+
+                class PricingService {
+                    public void calculateTotal() {
+                        System.out.println("Calculating order total...");
+                    }
+                }
+
+                class EmailService {
+                    public void sendEmail() {
+                        System.out.println("Sending confirmation email...");
+                    }
+                }
+
+                class InvoiceService {
+                    public void generateInvoice() {
+                        System.out.println("Generating invoice...");
+                    }
+                }
+
+                class OrderRepository {
+                    public void saveOrder() {
+                        System.out.println("Saving order to database...");
+                    }
+                }
+    
+    - Now each class has a focused responsibility.
+    
+        | Class             | Responsibility                     |
+        |-------------------|------------------------------------|
+        | `OrderService`    | Order-related business operations  |
+        | `PricingService`  | Price calculations                 |
+        | `EmailService`    | Email communication                |
+        | `InvoiceService`  | Invoice generation                 |
+        | `OrderRepository` | Order persistence                  |
+
+    - This improves cohesion.
+    - Important : High cohesion does not mean every class should have only one method. A class can have multiple methods as long as they contribute to a closely related responsibility.
+    - For example, OrderService can have :
+                                            - placeOrder()
+                                            - cancelOrder()
+                                            - updateOrder()
+                                            - getOrderDetails()
+    
+    - These methods are all related to order management.
+
+    4. How are Coupling and Cohesion Related ?
+    - This is one of the most important interview questions.
+    - A well-designed system generally aims for :
+        - Low Coupling : Minimize unnecessary dependencies between classes.
+        - High Cohesion : Keep related responsibilities together within classes.
+    
+    - Consider this comparison :
+
+| Design Characteristic         | Impact                                                          |
+|-------------------------------|-----------------------------------------------------------------|
+| Low coupling + High cohesion  | Desirable design                                                |
+| High coupling + Low cohesion  | Difficult to maintain and extend                                |
+| High coupling + High cohesion | Focused classes, but strongly interconnected                    |
+| Low coupling + Low cohesion   | Classes are independent but may have scattered responsibilities |
+
+    - Remember this distinction :
+
+| Concept     | Focus                  | Key Question                                                 |
+|-------------|------------------------|--------------------------------------------------------------|
+| Dependency  | Reliance               | Does Class A need Class B?                                   |
+| Coupling    | Interconnection        | How tightly is Class A connected to Class B?                 |
+| Cohesion    | Internal responsibility| How closely related are the responsibilities inside Class A? |
+
+##  Part 4 : Applying All Three Concepts Together
+    - Let's connect these concepts using a backend-oriented example.
+    - Imagine an e-commerce application with the following classes :
+    - Example :
+                 OrderController
+                       |
+                       ▼
+                  OrderService
+                  /     |     \
+                 ▼      ▼      ▼
+          PaymentService EmailService OrderRepository
+                 |
+                 ▼
+             PaymentMethod
+              /        \
+             ▼          ▼
+       UpiPayment  CardPayment
+
+    - Consider the design :
+
+    A. Dependency
+    - OrderService depends on :
+                                - PaymentService
+                                - EmailService
+                                - OrderRepository
+    
+    - These components help it perform its business operations.
+
+    B. Coupling
+    - If OrderService directly creates concrete payment implementations, it becomes tightly coupled to them.
+    - If it depends on abstractions and receives dependencies through constructor injection, it becomes easier to extend and test.
+
+    C. Cohesion
+    - Each component has a focused responsibility :
+                                                    - OrderService : Order business operations.
+                                                    - PaymentService : Payment processing.
+                                                    - EmailService : Email communication.
+                                                    - OrderRepository : Data persistence.
+    
+    - This is the kind of design thinking expected in LLD and backend interviews.
+
+##  Part 5 : Common Interview Traps
+    - Make sure we understand these distinctions.
+
+| Statement                                                        | Correct?       | Explanation                                                                             |
+|------------------------------------------------------------------|----------------|-----------------------------------------------------------------------------------------|
+| Every dependency is an association.                              | No             | A temporary method parameter can create a dependency without a persistent association.  |
+| Every association creates a form of dependency.                  | Generally yes  | A class relying on another through a structural relationship depends on it.             |
+| Using interfaces guarantees loose coupling.                      | No             | Dependency creation and management also matter.                                         |
+| Dependency Injection and Dependency Inversion are the same.      | No             | DI is a technique; DIP is a design principle.                                           |
+| High cohesion means fewer methods.                               | No             | It means closely related responsibilities.                                              |
+| Low coupling means no dependencies.                              | No             | It means minimal unnecessary interconnection.                                           |
+| Constructor injection always guarantees good design.             | No             | Improves dependency management, Poor abstractions & excess responsibilities can remain. |
+| A class with many dependencies is automatically badly designed.  | No             | It can be a warning sign, but the actual responsibilities and relationships matter.     |
+
+
