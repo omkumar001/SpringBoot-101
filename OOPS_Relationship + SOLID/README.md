@@ -1405,3 +1405,82 @@
 | A class with many dependencies is automatically badly designed.  | No             | It can be a warning sign, but the actual responsibilities and relationships matter.     |
 
 
+##  Things to Remember :
+    1. DI vs DIP :
+    - Our understanding is correct, but let's sharpen the terminology.
+
+| Dependency Injection                     | Dependency Inversion Principle                           |
+|------------------------------------------|----------------------------------------------------------|
+| Technique/pattern for supplying depende. | A SOLID design principle.                                |
+| Focuses on how dependencies are provided.| Focuses on how dependencies are structured.              |
+| Constructor, setter, or field injection. | High-level and low-level modules depend on abstractions. |
+
+    - A more precise definition of DIP:
+        1. High-level modules should not depend directly on low-level modules. Both should depend on abstractions.
+        2. Abstractions should not depend on details. Details should depend on abstractions.
+    
+    - Remember : DI is one way to implement a design that follows DIP. DI alone does not guarantee DIP.
+
+    2. Does an Interface Always Reduce Coupling ?
+    - Consider :
+                    interface Database {
+                        void save(String data);
+                    }
+
+                    class MySQLDatabase implements Database {
+                        public void save(String data) {
+                            System.out.println("Saving to MySQL");
+                        }
+                    }
+
+                    class UserService {
+
+                        private final Database database = new MySQLDatabase();
+
+                        public void registerUser(String user) {
+                            database.save(user);
+                        }
+                    }
+
+    - An interface exists, but UserService directly creates MySQLDatabase.
+    - Therefore, changing the database implementation still requires modifying UserService.
+    - The better implementation is constructor injection :
+                                                            class UserService {
+
+                                                                private final Database database;
+
+                                                                UserService(Database database) {
+                                                                    this.database = database;
+                                                                }
+                                                            }
+
+    - Key takeaway : An abstraction provides flexibility, but dependency management determines how effectively that flexibility is used.
+
+    3. Can 15 Methods Have High Cohesion ?
+    - Each of them have a separate responsibility.
+    - High cohesion does not mean every method has a separate responsibility.
+    - It means methods contribute to a common, well-defined responsibility.
+    - For example, an OrderService could have 15 methods :
+                                                            - placeOrder()
+                                                            - cancelOrder()
+                                                            - updateOrder()
+                                                            - getOrderDetails()
+                                                            - validateOrder()
+                                                            - calculateOrderTotal()
+    - And other related order-management operations.
+    - It can still have high cohesion.
+    - The key question is : Do these methods belong together because they serve the same responsibility ?
+
+    4. Consolidated Revision Notes :
+    - These are the points worth retaining before moving forward.
+
+| Concept         | Remember                                                   |
+|------------------|-----------------------------------------------------------|
+| Dependency       | A class relies on another component to perform its work.  |
+| Association      | A structural relationship between objects.                |
+| Coupling         | Degree of interconnection between components.             |
+| Loose coupling   | Minimize unnecessary dependence on implementation details.|
+| Cohesion         | How closely related are the component responsibilities.   |
+| DI               | Technique for supplying dependencies from outside.        |
+| DIP              | High- and low-level modules depend on abstractions.       |
+
