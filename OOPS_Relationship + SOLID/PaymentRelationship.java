@@ -5,21 +5,21 @@ interface PaymentMethod {
 class CreditCardPayment implements PaymentMethod {
     @Override
     public void processPayment(int amount){
-        System.out.println("Proceesing Credit Card for the payment of "+amount);
+        System.out.println("Processing Credit Card for the payment of "+amount);
     }
 }
 
 class UpiPayment implements PaymentMethod {
     @Override
     public void processPayment(int amount){
-       System.out.println("Proceesing UPI for the payment for "+amount);
+       System.out.println("Processing UPI for the payment for "+amount);
     }
 }
 
 class WalletPayment implements PaymentMethod {
     @Override
     public void processPayment(int amount){
-        System.out.println("Proceesing Wallet for the payment for "+amount);
+        System.out.println("Processing Wallet for the payment for "+amount);
     }
 }
 

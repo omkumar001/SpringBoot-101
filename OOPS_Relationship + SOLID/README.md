@@ -1484,3 +1484,379 @@
 | DI               | Technique for supplying dependencies from outside.        |
 | DIP              | High- and low-level modules depend on abstractions.       |
 
+---------------------------------------------------------------------------------------------------------
+#   SOLID Principles — 01. Single Responsibility Principle (SRP)
+---------------------------------------------------------------------------------------------------------
+##  About :
+    - SRP is the first principle and one of the most important concepts for designing maintainable backend services.
+
+##  Part 1 : Understanding SRP
+    1. What is the Single Responsibility Principle ?
+    - SRP states : A class should have only one reason to change.
+    - This is the definition popularized by Robert C. Martin. Let's understand what it actually means.
+    - Imagine we have an Employee class :
+                                            class Employee {
+
+                                                    public void calculateSalary() {
+                                                        System.out.println("Calculating salary...");
+                                                    }
+
+                                                    public void saveToDatabase() {
+                                                        System.out.println("Saving employee to database...");
+                                                    }
+
+                                                    public void generateReport() {
+                                                        System.out.println("Generating employee report...");
+                                                    }
+
+                                                    public void sendEmail() {
+                                                        System.out.println("Sending employee email...");
+                                                    }
+                                                }
+
+    - At first glance, this class works.
+    - But consider the reasons why this class might need to change :
+                                                                        1. Salary calculation rules change.
+                                                                        2. Database technology changes.
+                                                                        3. Report formatting requirements change.
+                                                                        4. Email notification requirements change.
+    
+    - We have four different reasons to modify the same class. This is a violation of SRP.
+    - The problem is not the number of methods. The problem is the number of independent reasons for change.
+
+    2. How do we apply SRP ?
+    - We separate responsibilities into focused classes.
+    - Example :
+                    class Employee {
+                        private final String name;
+                        private final double salary;
+
+                        Employee(String name, double salary) {
+                            this.name = name;
+                            this.salary = salary;
+                        }
+
+                        public String getName() {
+                            return name;
+                        }
+
+                        public double getSalary() {
+                            return salary;
+                        }
+                    }
+
+                    class SalaryCalculator {
+
+                        public double calculateSalary(Employee employee) {
+                            return employee.getSalary();
+                        }
+                    }
+
+                    class EmployeeRepository {
+
+                        public void save(Employee employee) {
+                            System.out.println("Saving employee to database...");
+                        }
+                    }
+
+                    class EmployeeReportGenerator {
+
+                        public void generate(Employee employee) {
+                            System.out.println("Generating report for " + employee.getName());
+                        }
+                    }
+
+                    class EmployeeNotificationService {
+
+                        public void sendEmail(Employee employee) {
+                            System.out.println("Sending email to " + employee.getName());
+                        }
+                    }
+
+    - Now each class has a focused responsibility.
+
+        | Class                      | Responsibility            | Reason to Change                     |
+        |----------------------------|---------------------------|--------------------------------------|
+        | Employee                   | Emp. data & domain state  | Employee model changes               |
+        | SalaryCalculator           | Salary calculation        | Salary rules change                  |
+        | EmployeeRepository         | Employee persistence      | Persistence requirements change      |
+        | EmployeeReportGenerator    | Report generation         | Report format changes                |
+        | EmployeeNotificationService| Notifications             | Notification requirements change     |
+    
+    - Notice that we have not eliminated dependencies. We have organized responsibilities so that changes are more localized.
+
+    3. What exactly is a Responsibility ?
+    - This is where many developers misunderstand SRP.
+    - A responsibility is not necessarily one method or one operation.
+    - A responsibility represents a coherent set of related activities that belong together and are driven by a common reason for change.
+    - For example :
+                    class OrderService {
+
+                        public void placeOrder() {
+                            // ...
+                        }
+
+                        public void cancelOrder() {
+                            // ...
+                        }
+
+                        public void updateOrder() {
+                            // ...
+                        }
+
+                        public void validateOrder() {
+                            // ...
+                        }
+                    }
+    
+    - Does this violate SRP because it has four methods ?
+    - No. All four methods are related to order management. They may reasonably belong to the same class.
+    - However, consider adding :
+                                    public void sendEmail() {
+                                        // ...
+                                    }
+
+                                    public void generateInvoicePdf() {
+                                        // ...
+                                    }
+
+                                    public void saveToDatabase() {
+                                        // ...
+                                    }
+    
+    - Now the class is taking on additional responsibilities that may change independently.
+    - The important question is : Do these operations belong to the same responsibility, or do they represent separate reasons for change ?
+
+##  Part 2 : SRP in Backend Development
+
+    1. Real-world example : User Registration
+    - Consider a Spring Boot-style backend workflow.
+    - When a user registers :
+                                1. Validate the registration details.
+                                2. Hash the password.
+                                3. Save the user to the database.
+                                4. Generate an authentication token.
+                                5. Send a welcome email.
+    
+    - A common beginner implementation puts everything into UserService.
+    - Bad design — Multiple responsibilities
+    - Example :
+                class UserService {
+
+                    public void registerUser(String username, String password) {
+
+                        // Validation
+                        if (username == null || username.isBlank()) {
+                            throw new IllegalArgumentException("Invalid username");
+                        }
+
+                        // Password hashing
+                        System.out.println("Hashing password...");
+
+                        // Database persistence
+                        System.out.println("Saving user...");
+
+                        // Token generation
+                        System.out.println("Generating JWT...");
+
+                        // Email notification
+                        System.out.println("Sending welcome email...");
+                    }
+                }
+    
+    - What are the potential problems ?
+        - Security requirements change → modify UserService.
+        - Database implementation changes → modify UserService.
+        - Email provider changes → modify UserService.
+        - Validation rules change → modify UserService.
+        - Token generation rules change → modify UserService.
+    
+    - This creates multiple reasons for change.
+    - Better design — Focused responsibilities
+    - Example :
+                class UserValidator {
+                    public void validate(String username) {
+                        if (username == null || username.isBlank()) {
+                            throw new IllegalArgumentException("Invalid username");
+                        }
+                    }
+                }
+
+                class PasswordService {
+                    public String hashPassword(String password) {
+                        System.out.println("Hashing password...");
+                        return "hashed-" + password;
+                    }
+                }
+
+                class UserRepository {
+                    public void save(String username, String password) {
+                        System.out.println("Saving user...");
+                    }
+                }
+
+                class TokenService {
+                    public String generateToken(String username) {
+                        System.out.println("Generating JWT...");
+                        return "sample-token";
+                    }
+                }
+
+                class EmailService {
+                    public void sendWelcomeEmail(String username) {
+                        System.out.println("Sending welcome email...");
+                    }
+                }
+
+    - Now UserService coordinates the workflow :
+                                                    class UserService {
+
+                                                        private final UserValidator validator;
+                                                        private final PasswordService passwordService;
+                                                        private final UserRepository repository;
+                                                        private final TokenService tokenService;
+                                                        private final EmailService emailService;
+
+                                                        UserService(UserValidator validator, PasswordService passwordService, UserRepository repository, TokenService tokenService, EmailService emailService ) {
+                                                            this.validator = validator;
+                                                            this.passwordService = passwordService;
+                                                            this.repository = repository;
+                                                            this.tokenService = tokenService;
+                                                            this.emailService = emailService;
+                                                        }
+
+                                                        public void registerUser(String username, String password) {
+
+                                                            validator.validate(username);
+                                                            String hashedPassword = passwordService.hashPassword(password);
+                                                            repository.save(username, hashedPassword);
+                                                            String token = tokenService.generateToken(username);
+                                                            emailService.sendWelcomeEmail(username);
+                                                        }
+                                                    }
+    
+    - Why does UserService still follow SRP ?
+    - This is an important point. UserService has several dependencies and performs several steps.
+    - But its responsibility is : Orchestrating the user registration use case.
+    - Its responsibility is not implementing password hashing, persistence, token generation, or email delivery.
+    - If the internal email implementation changes, EmailService can absorb that change without requiring the registration workflow to know the details.
+    - If the registration workflow itself changes, UserService may legitimately change.
+    - That is a coherent reason for change.
+
+    2. SRP does not mean creating a class for every method :
+    - This is one of the biggest design mistakes when developers first learn SOLID.
+    - Imagine :
+                class OrderValidator {
+                    public void validateOrder() {}
+                }
+
+                class OrderPlacer {
+                    public void placeOrder() {}
+                }
+
+                class OrderCanceller {
+                    public void cancelOrder() {}
+                }
+
+                class OrderUpdater {
+                    public void updateOrder() {}
+                }
+
+    - Is this necessarily better than having an OrderService ?
+    - No. We may have created unnecessary classes and increased the complexity of coordinating them.
+    - SRP is not about maximizing the number of classes.
+    - It is about grouping related behavior and separating independently changing responsibilities.
+    - A good design balances :
+                                - Clear responsibilities.
+                                - Manageable dependencies.
+                                - Appropriate abstractions.
+                                - Avoidance of unnecessary fragmentation.
+    
+##  Part 3: How SRP relates to Coupling and Cohesion
+    - We have just completed Dependency, Coupling, and Cohesion. SRP builds directly on those concepts.
+    
+| Concept             | Relationship with SRP                                                           |
+|---------------------|---------------------------------------------------------------------------------|
+| SRP                 | Each class should have one coherent responsibility.                             |
+| Cohesion            | SRP helps achieve high cohesion within a class.                                 |
+| Coupling            | Separating responsibilities can reduce unnecessary coupling between components. |
+| Dependency Injection| Helps manage dependencies between the separated components.                     |
+
+    - Consider :
+                   UserService
+                       |
+          ┌────────────┼────────────┐
+          ▼            ▼            ▼
+    PasswordService UserRepository EmailService
+
+    - UserService coordinates the workflow, while each supporting class handles a focused responsibility.
+    - Important : SRP does not automatically guarantee low coupling. We can have several classes following SRP that are still tightly coupled to each other.
+
+##  Part 4 : SDE-2 Interview Concepts and Traps
+    1. The meaning of "One Reason to Change" :
+    - This is the most important interview concept.
+    - Let's take an example : 
+                                class PaymentService {
+
+                                    public void processPayment() {
+                                        // Payment processing
+                                    }
+
+                                    public void refundPayment() {
+                                        // Refund processing
+                                    }
+
+                                    public void validatePayment() {
+                                        // Payment validation
+                                    }
+
+                                    public void generatePaymentReceipt() {
+                                        // Receipt generation
+                                    }
+                                }
+    
+    - Does this violate SRP ?
+    - Not necessarily. Payment processing, refunding, and validation can all belong to a coherent payment responsibility.
+    - However, receipt generation might be separated if receipt formatting and delivery evolve independently from payment processing.
+    - The decision depends on business boundaries and reasons for change, not simply method names.
+
+    2. Common interview traps :
+
+| Statement                                              | Correct Interpretation   |
+|--------------------------------------------------------|--------------------------|
+| A class should have only one method.                   | Incorrect.               |
+| A class with many methods violates SRP.                | Incorrect.               |
+| A class should have one reason to change.              | Correct.                 |
+| SRP means every method needs a separate class.         | Incorrect.               |
+| Service can coord. with multiple comp. & follow SRP.   | Correct.                 |
+| SRP always guarantees loose coupling.                  | Incorrect.               |
+| Improves maintainability by separ. indep. responsi.    | Correct.                 |
+
+    3. When should we split a class ?
+    - Use this checklist during LLD interviews and code reviews :
+        1. Does the class handle multiple business capabilities ?
+        2. Do different stakeholders or requirements cause changes to different parts of the class ?
+        3. Can one responsibility change without affecting the others ?
+        4. Are unrelated dependencies accumulating in the class ?
+        5. Can the responsibilities be separated without introducing unnecessary complexity?
+
+    - If several answers are yes, consider splitting the class.
+
+##  Consolidated SRP Revision Notes :
+    - These are the concepts we should retain for interviews.
+
+| Concept                   | Key Takeaway                                                   |
+|---------------------------|----------------------------------------------------------------|
+| SRP definition            | One reason to change                                           |
+| Responsibility            | A coherent set of related activities                           |
+| Class with mult. methods  | Can follow SRP                                                 |
+| Class with multiple dep.  | Can follow SRP                                                 |
+| God class                 | Often has multiple independent responsibilities                |
+| Excessive class splitting | Can create unnecessary complexity                              |
+| Orchestrator class        | Can coordinate multiple focused components                     |
+| SRP and cohesion          | SRP encourages high cohesion                                   |
+| SRP and coupling          | Can reduce unnecessary coupling, but doesn't guarantee it      |
+| Microservices             | Apply boundaries at service level without over-splitting       |
+
+
+

@@ -1,1 +1,12 @@
 Java_OOPS/
+# Allow specific folders and files
+node_modules/
+typescript-angular/
+file.txt
+package.json
+package-lock.json
+tsconfig.json
+Javascript Fundamentals/
+# Ignore everything inside node_modules except the folder itself
+node_modules/*
+node_modules/
