@@ -1859,4 +1859,248 @@
 | Microservices             | Apply boundaries at service level without over-splitting       |
 
 
+---------------------------------------------------------------------------------------------------------
+# SOLID Principles - 02. Open/Closed Principle (OCP)
+---------------------------------------------------------------------------------------------------------
+##  About :
+    - The Open/Closed Principle states : Software entities (classes, modules, functions, etc.) should be open for extension but closed for modification.
+    - Let's understand both parts.
+    A. Open for extension :
+       - Our existing system should allow you to introduce new functionality.
+       - For example, suppose your application supports :
+            - Credit Card payments
+            - UPI payments
+       - Tomorrow, the business introduces :
+            - PayPal
+            - Apple Pay
+            - Google Pay
+       - We should be able to add these new payment methods without rewriting the existing payment processing logic.
+    
+    B. Closed for modification :
+       - When introducing a new feature, you should ideally avoid modifying stable, already-tested code.
+       - This doesn't mean existing code can never change.
+       - It means the design should minimize changes to existing components when adding new variations of functionality.
+       - Important : OCP is about designing extension points that accommodate foreseeable changes without repeatedly modifying the same central logic.
+
+##  Part 1 : Understanding OCP through a Java example
+    - Let's take a payment processing application.
+    - Problem : Design that violates OCP
+    - Imagine the following implementation :
+                                                class PaymentService {
+
+                                                    public void processPayment(String paymentType, double amount) {
+
+                                                        if (paymentType.equals("CREDIT_CARD")) {
+                                                            System.out.println("Processing credit card payment: " + amount);
+                                                        }
+                                                        else if (paymentType.equals("UPI")) {
+                                                            System.out.println("Processing UPI payment: " + amount);
+                                                        }
+                                                    }
+                                                }
+    
+    - Currently, this supports two payment methods.
+    - Now the business introduces PayPal.
+    - We modify the existing class :
+                                        else if (paymentType.equals("PAYPAL")) {
+                                            System.out.println("Processing PayPal payment: " + amount);
+                                        }
+    
+    - Later, Apple Pay is introduced.
+    - We modify the same class again.
+    - What's wrong here ?
+    - Every new payment method requires modifying PaymentService.
+    - As payment options grows : 
+        - The conditional logic becomes larger.
+        - The class accumulates more responsibilities.
+        - Existing payment processing logic becomes increasingly difficult to maintain.
+        - Every modification introduces regression risk.
+
+    - Current architecture : 
+                                    PaymentService
+                                         |
+                            if / else-if / else conditions
+                                         |
+
+        Credit Card                     UPI                     PayPal
+
+    - New payment type = modify PaymentService
+    - This is the design problem OCP helps us solve.
+
+##  Part 2 : Applying OCP using abstraction and polymorphism
+    - Instead of making PaymentService understand every payment method, introduce an interface.
+    - Step 1 : Define a common abstraction
+    - Example :    
+                interface PaymentMethod {
+                    void pay(double amount);
+                }
+    - This defines a contract that every payment implementation must follow.
+    - Step 2 : Implement different payment methods
+    - Example : 
+                    class CreditCardPayment implements PaymentMethod {
+                        @Override
+                        public void pay(double amount) {
+                            System.out.println("Credit card payment: " + amount);
+                        }
+                    }
+
+                    class UpiPayment implements PaymentMethod {
+                        @Override
+                        public void pay(double amount) {
+                            System.out.println("UPI payment: " + amount);
+                        }
+                    }
+
+                    class PayPalPayment implements PaymentMethod {
+                        @Override
+                        public void pay(double amount) {
+                            System.out.println("PayPal payment: " + amount);
+                        }
+                    }
+    
+    - Each class implements its own payment logic.
+    - Step 3 : Create an extensible PaymentService
+    - Example : 
+                class PaymentService {
+                    public void processPayment(
+                        PaymentMethod paymentMethod,
+                        double amount
+                    ) {
+                        paymentMethod.pay(amount);
+                    }
+                }
+    
+    - Notice something important.
+    - PaymentService doesn't know whether the implementation is :
+        - CreditCardPayment
+        - UpiPayment
+        - PayPalPayment
+    - It only knows about the PaymentMethod abstraction.
+    - Step 4 : Execute the application
+    - Example : 
+                    public class Main {
+                        public static void main(String[] args) {
+                            PaymentService paymentService = new PaymentService();
+
+                            PaymentMethod creditCard = new CreditCardPayment();
+                            PaymentMethod upi = new UpiPayment();
+                            PaymentMethod paypal = new PayPalPayment();
+
+                            paymentService.processPayment(creditCard, 5000);
+                            paymentService.processPayment(upi, 2000);
+                            paymentService.processPayment(paypal, 3000);
+                        }
+                    }
+    
+    - We introduced PayPal by creating a new implementation.
+    - We didn't have to modify PaymentService.
+    - Improved architecture : 
+                                        PaymentService
+                                             |
+                                    Depends on PaymentMethod
+                                             |
+                                   PaymentMethod (interface)
+                                             |
+        CreditCardPayment                UpiPayment                   PayPalPayment
+
+    - New implementation : extend without modifying PaymentService
+
+##  Part 3 : The core concepts behind OCP
+    - There are four concepts we should understand clearly.
+    A. Abstraction : 
+    - An abstraction defines what a component should do without forcing consumers to know how it does it.
+    - Example : 
+                interface PaymentMethod {
+                    void pay(double amount);
+                }
+
+    - PaymentService depends on this contract rather than concrete payment classes.
+
+    B. Polymorphism :
+    - Different implementations can be used through the same abstraction.
+    - Example : 
+                    PaymentMethod payment = new CreditCardPayment();
+                    payment.pay(5000);
+                    payment = new UpiPayment();
+                    payment.pay(5000);
+
+    - The same method call produces different implementation behaviour.
+
+    C. Composition : 
+    - A class can receive another object as a dependency and delegate work to it.
+    - Example : 
+                    class PaymentService {
+                        private final PaymentMethod paymentMethod;
+
+                        PaymentService(PaymentMethod paymentMethod) {
+                            this.paymentMethod = paymentMethod;
+                        }
+
+                        public void processPayment(double amount) {
+                            paymentMethod.pay(amount);
+                        }
+                    }
+    
+    D. Dependency Injection :
+    - Instead of creating concrete payment implementations inside PaymentService, supply the implementation from outside.
+    - This makes it easier to introduce new implementations.
+    - Important distinction : Interfaces, polymorphism, composition and dependency injection are common techniques for implementing OCP. None of them automatically guarantees OCP.
+    - For example, if you create an interface but still add a new if-else condition inside PaymentService for every implementation, your design may still violate OCP.
+
+##  Part 4 : OCP in real-world backend applications
+    - Consider an e-commerce backend.
+
+        | **Backend Requirement**            | **Possible OCP Extension Point** |
+        |------------------------------------|----------------------------------|
+        | Multiple payment providers         | `PaymentMethod`                  |
+        | Multiple notification channels     | `Notification`                   |
+        | Different discount strategies      | `DiscountStrategy`               |
+        | Different shipping providers       | `ShippingStrategy`               |
+        | Different authentication providers | `AuthenticationProvider`         |
+        | Different file storage providers   | `FileStorage`                    |
+
+    - Example : Discount calculation.
+    - Today :
+                - Flat discount
+                - Percentage discount
+    - Tomorrow :
+                - Festival discount
+                - Membership discount
+                - Coupon discount
+
+    - Instead of expanding a large conditional block in DiscountService, you could introduce a DiscountStrategy abstraction and add new implementations.
+
+##  Common SDE-2 interview traps :
+    - These are particularly important.
+    Trap 1 : Does OCP mean we should never modify existing code ?
+        - No. Existing code may need modification when requirements genuinely change.
+        - OCP encourages stable extension points so that adding new variations doesn't repeatedly require changes to stable components.
+
+    Trap 2 : Does every class need an interface ?
+        - No, Introducing interfaces everywhere creates unnecessary abstraction and complexity.
+        - Use abstractions where multiple implementations or foreseeable variation justify them.
+
+    Trap 3 : Does using an interface automatically satisfy OCP ?
+        - No, The overall design matters. If the consumer still needs modification for every new implementation, the abstraction isn't achieving its purpose.
+
+    Trap 4 : Is OCP the same as SRP ?
+        - No.
+
+        | **SRP**                           | **OCP**                                      |
+        |-----------------------------------|----------------------------------------------|
+        | One coherent responsibility       | Open for extension, closed for modification  |
+        | Focuses on reasons to change      | Focuses on accommodating new behaviour       |
+        | Encourages high cohesion          | Encourages extensible design                 |
+    
+    Trap 5 : Is an if-else statement always an OCP violation ?
+        - No, conditional logic is perfectly reasonable when the number of cases is small, stable and not expected to grow.
+        - OCP is not an instruction to eliminate every conditional statement.
+
+
+
+    
+
+
+
+
 
