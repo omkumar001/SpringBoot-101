@@ -2096,6 +2096,29 @@
         - No, conditional logic is perfectly reasonable when the number of cases is small, stable and not expected to grow.
         - OCP is not an instruction to eliminate every conditional statement.
 
+##  Important SDE-2 concepts and traps :
+    A. OCP doesn't eliminate all modifications
+        - Suppose the payment processing contract changes from : void pay(double amount); to: void pay(double amount, Currency currency);
+        We may need to modify the interface and its implementations.
+        - That's legitimate because the contract itself changed.
+        - OCP doesn't promise that software will never need modification.
+
+    B. Don't over-engineer
+        - Imagine a requirement that will always support exactly two fixed order statuses : PENDING and COMPLETED.
+        - Introducing an interface, multiple strategies, factories and registries just to handle those two statuses may be unnecessary.
+        - Choose extension points based on actual or reasonably foreseeable variation.
+
+    C. OCP and Strategy Pattern are related but different
+        - OCP is a design principle.
+        - Strategy is a design pattern.
+        - Strategy can help achieve OCP by encapsulating interchangeable algorithms.
+        - They are not interchangeable terms.
+    
+    D. OCP and DIP are related but different
+        - OCP focuses on extensibility without modifying stable code.
+        - DIP focuses on depending on abstractions rather than concrete implementations.
+        - Our payment example uses both principles.
+        
 
 
     
